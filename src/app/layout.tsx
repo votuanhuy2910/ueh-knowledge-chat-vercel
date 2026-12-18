@@ -32,8 +32,10 @@ export const viewport: Viewport = {
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // Tiện ích trình duyệt hay chèn class vào <html> trước khi React chạy, gây cảnh báo hydration.
+  // suppressHydrationWarning chỉ bỏ qua khác biệt trên chính thẻ <html>; lỗi ở thành phần bên trong vẫn được báo.
   return (
-    <html lang="vi" className={`${heading.variable} ${body.variable} h-full antialiased`}>
+    <html lang="vi" className={`${heading.variable} ${body.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full bg-background text-foreground">
         <AuthProvider>
           <TooltipProvider>{children}</TooltipProvider>
