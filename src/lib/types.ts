@@ -39,10 +39,11 @@ export interface Source {
   chunk_id: number
   document_id: number
   title: string
+  /** Tên tệp gốc kèm đuôi; null khi tài liệu đã bị xóa */
+  filename: string | null
   heading: string | null
   page_start: number | null
   page_end: number | null
-  snippet: string
 }
 
 export interface Conversation {
@@ -62,6 +63,22 @@ export interface ChatMessage {
   // chỉ có ở phía giao diện
   pending?: boolean
   error?: string
+}
+
+export interface ModelQuota {
+  model: string
+  role: "primary" | "fallback"
+  tokens: { limit: number; used: number; remaining: number }
+  requests: { limit: number; remaining: number } | null
+  tokens_per_minute: number | null
+  answers_left: number | null
+  exhausted_until: string | null
+  last_used_at: string | null
+}
+
+export interface AiUsage {
+  avg_tokens_per_answer: number | null
+  models: ModelQuota[]
 }
 
 export interface Stats {

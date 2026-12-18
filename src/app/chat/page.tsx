@@ -9,7 +9,6 @@ import { BrandName } from "@/components/brand"
 import { Composer, type ComposerHandle } from "@/components/chat/composer"
 import { ConversationList } from "@/components/chat/conversation-list"
 import { MessageItem } from "@/components/chat/message-item"
-import { SourceSheet } from "@/components/chat/source-sheet"
 import { FullScreenLoader, RequireAuth } from "@/components/require-auth"
 import {
   AlertDialog,
@@ -29,7 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { UserMenu } from "@/components/user-menu"
 import { api, askStream } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
-import type { ChatMessage, Conversation, Source } from "@/lib/types"
+import type { ChatMessage, Conversation } from "@/lib/types"
 
 const SUGGESTIONS = [
   { icon: GraduationCap, text: "Điều kiện để được xét tốt nghiệp là gì?" },
@@ -84,7 +83,6 @@ function ChatApp() {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loadingMessages, setLoadingMessages] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [source, setSource] = useState<Source | null>(null)
   const [mobileNav, setMobileNav] = useState(false)
   const [renaming, setRenaming] = useState<Conversation | null>(null)
   const [renameValue, setRenameValue] = useState("")
@@ -315,7 +313,6 @@ function ChatApp() {
                   <div key={m.id}>
                     <MessageItem
                       message={m}
-                      onCite={setSource}
                       onRetry={
                         m.error && i === messages.length - 1 && lastUserQuestion ? () => send(lastUserQuestion, true) : undefined
                       }
@@ -350,8 +347,6 @@ function ChatApp() {
           </div>
         </div>
       </main>
-
-      <SourceSheet source={source} onClose={() => setSource(null)} />
 
       <Dialog open={!!renaming} onOpenChange={(o) => !o && setRenaming(null)}>
         <DialogContent className="sm:max-w-md">

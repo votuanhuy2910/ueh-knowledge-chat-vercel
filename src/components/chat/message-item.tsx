@@ -6,14 +6,14 @@ import { useMemo, useState } from "react"
 import { BrandMark } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import type { ChatMessage, Source } from "@/lib/types"
+import { citedDocuments, stripCitations } from "@/lib/citations"
+import type { ChatMessage } from "@/lib/types"
 
-import { AnswerMarkdown, citedNumbers } from "./answer-markdown"
-import { SourceList } from "./source-sheet"
+import { AnswerMarkdown } from "./answer-markdown"
+import { SourceList } from "./source-list"
 
 interface Props {
   message: ChatMessage
-  onCite: (s: Source) => void
   onRetry?: () => void
 }
 
@@ -27,16 +27,19 @@ function TypingDots() {
   )
 }
 
-export function MessageItem({ message, onCite, onRetry }: Props) {
+export function MessageItem({ message, onRetry }: Props) {
   const [copied, setCopied] = useState(false)
   const sources = useMemo(() => message.sources ?? [], [message.sources])
 
-  // Chỉ liệt kê những nguồn thực sự được trích dẫn trong câu trả lời
-  const citedSources = useMemo(() => {
-    if (message.pending) return []
-    const nums = citedNumbers(message.content)
-    return nums.size ? sources.filter((s) => nums.has(s.n)) : []
-  }, [message.content, message.pending, sources])
+  const text = useMemo(
+    () => stripCitations(message.content, sources, message.pending),
+    [message.content, message.pending, sources],
+  )
+  // Chỉ liệt kê những tài liệu thực sự được trích dẫn trong câu trả lời
+  const documents = useMemo(
+    () => (message.pending ? [] : citedDocuments(message.content, sources)),
+    [message.content, message.pending, sources],
+  )
 
   if (message.role === "user") {
     return (
@@ -49,7 +52,8 @@ export function MessageItem({ message, onCite, onRetry }: Props) {
   }
 
   async function copy() {
-    await navigator.clipboard.writeText(message.content)
+    const list = documents.map((s) => `- ${s.title}${s.filename ? ` (${s.filename})` : ""}`).join("\n")
+    await navigator.clipboard.writeText(list ? `${text}\n\nTài liệu trích dẫn:\n${list}` : text)
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
   }
@@ -65,7 +69,7 @@ export function MessageItem({ message, onCite, onRetry }: Props) {
         )}
 
         {message.content ? (
-          <AnswerMarkdown text={message.content} sources={sources} onCite={onCite} />
+          <AnswerMarkdown text={text} />
         ) : message.pending ? (
           <TypingDots />
         ) : null}
@@ -82,7 +86,7 @@ export function MessageItem({ message, onCite, onRetry }: Props) {
           </div>
         )}
 
-        <SourceList sources={citedSources} onOpen={onCite} />
+        <SourceList documents={documents} />
 
         {!message.pending && message.content && (
           <div className="mt-2 flex items-center gap-1">

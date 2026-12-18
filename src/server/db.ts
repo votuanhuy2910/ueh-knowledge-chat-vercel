@@ -128,6 +128,20 @@ CREATE TABLE IF NOT EXISTS messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS messages_conversation_idx ON messages(conversation_id, id);
+
+CREATE TABLE IF NOT EXISTS ai_usage (
+  id SERIAL PRIMARY KEY,
+  model TEXT NOT NULL,
+  prompt_tokens INT NOT NULL DEFAULT 0,
+  completion_tokens INT NOT NULL DEFAULT 0,
+  limit_requests INT,
+  remaining_requests INT,
+  requests_reset_at TIMESTAMPTZ,
+  limit_tokens_minute INT,
+  exhausted_until TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ai_usage_created_idx ON ai_usage(created_at);
 `
 
 async function init(): Promise<Driver> {

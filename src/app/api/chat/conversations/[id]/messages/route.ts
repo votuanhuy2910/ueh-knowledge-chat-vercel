@@ -7,17 +7,28 @@ import { retrieve, tokenize, type Retrieved } from "@/server/rag/retriever"
 
 export const maxDuration = 60
 
+type StoredSource = { document_id: number }
 type Ctx = { params: Promise<{ id: string }> }
 
 export const GET = route<Ctx>(async (req, { params }) => {
   const user = await requireUser(req)
   const id = intParam((await params).id)
   await ownConversation(id, user.id)
+  const messages = await sql<{ sources: StoredSource[] | null }>(
+    "SELECT id, role, content, sources, no_answer, created_at FROM messages WHERE conversation_id = $1 ORDER BY id",
+    [id],
+  )
+  // Lấy tên tệp hiện tại từ kho: tin nhắn cũ chưa lưu tên tệp, và tài liệu có thể đã bị xóa
+  const ids = [...new Set(messages.flatMap((m) => m.sources?.map((s) => s.document_id) ?? []))]
+  const docs = ids.length
+    ? await sql<{ id: number; filename: string }>("SELECT id, filename FROM documents WHERE id = ANY($1::int[])", [ids])
+    : []
+  const filenames = new Map(docs.map((d) => [d.id, d.filename]))
   return json(
-    await sql(
-      "SELECT id, role, content, sources, no_answer, created_at FROM messages WHERE conversation_id = $1 ORDER BY id",
-      [id],
-    ),
+    messages.map((m) => ({
+      ...m,
+      sources: m.sources?.map((s) => ({ ...s, filename: filenames.get(s.document_id) ?? null })) ?? null,
+    })),
   )
 })
 
@@ -32,10 +43,10 @@ const toSources = (chunks: Retrieved[]) =>
     chunk_id: c.chunk_id,
     document_id: c.document_id,
     title: c.title,
+    filename: c.filename,
     heading: c.heading,
     page_start: c.page_start,
     page_end: c.page_end,
-    snippet: c.content,
   }))
 
 export const POST = route<Ctx>(async (req, { params }) => {

@@ -23,7 +23,7 @@ Giao diện và trải nghiệm giữ nguyên bản cũ, theo design system UEH 
 2. Chia thành đoạn khoảng 1.200 ký tự, giữ tên mục và số trang.
 3. Tạo embedding cho từng đoạn bằng Gemini.
 4. Khi người dùng hỏi, tìm lai: vector (pgvector) cộng từ khóa (full-text Postgres), gộp kết quả bằng RRF.
-5. Lấy 6 đoạn tốt nhất gửi cho Groq; câu trả lời trả về dạng stream, có trích dẫn [1], [2]…
+5. Lấy 6 đoạn tốt nhất gửi cho Groq; câu trả lời trả về dạng stream, cuối câu trả lời liệt kê tên các tài liệu được trích dẫn, bấm vào để tải tệp gốc.
 
 Câu hỏi không khớp tài liệu nào thì hệ thống trả lời "không tìm thấy" ngay, không tốn lượt gọi AI.
 
@@ -98,6 +98,7 @@ Từ đó về sau, mỗi lần `git push` lên nhánh `main`, Vercel tự deplo
 ## 3. Giới hạn của gói miễn phí (cần biết trước khi dùng thật)
 
 - **Groq Free:** hạn mức thấp, cỡ vài chục yêu cầu mỗi phút và vài nghìn đến vài chục nghìn token mỗi phút, tùy mô hình. Xem con số chính xác tại https://console.groq.com/settings/limits. Khi nhiều người hỏi cùng lúc, hệ thống tự chuyển sang mô hình dự phòng; nếu cả hai cùng hết hạn mức, người dùng thấy thông báo "thử lại sau ít phút".
+- **Theo dõi token:** trang **Tổng quan** có thanh token còn lại trong ngày của từng mô hình Groq. Groq không cung cấp số này qua API nên hệ thống tự cộng token đã dùng trong 24 giờ qua. Nếu hạn mức của bạn khác 200.000 token/ngày, đặt lại biến `GROQ_TOKENS_PER_DAY`.
 - **Gemini Free:** có giới hạn số yêu cầu mỗi phút và mỗi ngày. Tài liệu dài sẽ được xử lý thành nhiều đợt, và trang Tài liệu hiển thị thời gian chờ. **Ở gói miễn phí, Google được dùng dữ liệu gửi lên để cải thiện sản phẩm.** Vì vậy chỉ dùng cho tài liệu không nhạy cảm. Dữ liệu cũng được gửi cho Groq.
 - **Vercel Hobby:** chỉ dành cho mục đích cá nhân, phi thương mại. Mỗi yêu cầu chạy tối đa khoảng 60 giây (đã cấu hình sẵn).
 - **Neon Free:** 0,5 GB, đủ cho khoảng vài chục nghìn đoạn tài liệu. Cơ sở dữ liệu tự "ngủ" khi không dùng; lần truy cập đầu sau khi ngủ chậm hơn khoảng 1 giây.

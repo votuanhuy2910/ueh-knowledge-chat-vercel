@@ -23,6 +23,7 @@ export interface Retrieved {
   chunk_id: number
   document_id: number
   title: string
+  filename: string
   heading: string | null
   content: string
   page_start: number | null
@@ -97,7 +98,7 @@ export async function retrieve(question: string): Promise<Retrieved[]> {
   const ids = rrf([vector, keyword]).slice(0, env.finalK)
   if (!ids.length) return []
   const rows = await sql<Retrieved>(
-    `SELECT c.id AS chunk_id, c.document_id, d.title, c.heading, c.content, c.page_start, c.page_end
+    `SELECT c.id AS chunk_id, c.document_id, d.title, d.filename, c.heading, c.content, c.page_start, c.page_end
      FROM chunks c JOIN documents d ON d.id = c.document_id
      WHERE c.id = ANY($1::int[])`,
     [ids],

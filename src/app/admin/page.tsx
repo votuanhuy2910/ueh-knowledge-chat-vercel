@@ -7,6 +7,7 @@ import { useEffect, useState } from "react"
 import { PageHeader } from "@/components/admin/page-header"
 import { QuestionsChart } from "@/components/admin/questions-chart"
 import { SetupNotice } from "@/components/admin/setup-notice"
+import { TokenQuota } from "@/components/admin/token-quota"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -112,6 +113,8 @@ export default function AdminOverview() {
             />
             <StatTile icon={Users} label="Người dùng" value={formatNumber(stats.users)} hint={<Link href="/admin/users" className="underline-offset-2 hover:text-foreground hover:underline">Quản lý tài khoản</Link>} />
           </div>
+
+          <TokenQuota />
 
           <div className="mt-6 grid gap-6 lg:grid-cols-5">
             <Card className="lg:col-span-3">

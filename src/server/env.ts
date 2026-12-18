@@ -32,6 +32,8 @@ export const env = {
   // Khi mô hình chính hết hạn mức (lỗi 429), thử lại bằng mô hình này (hạn mức tính riêng)
   groqFallbackModel: process.env.GROQ_FALLBACK_MODEL ?? "openai/gpt-oss-20b",
   groqMaxTokens: num("GROQ_MAX_TOKENS", 1500),
+  // Hạn mức token mỗi ngày của TỪNG mô hình (Groq không trả số này qua API); chỉ để hiển thị ở trang quản trị
+  groqTokensPerDay: num("GROQ_TOKENS_PER_DAY", 200_000),
   historyTurns: num("HISTORY_TURNS", 3),
 
   // Gemini (embedding cho tìm kiếm theo nghĩa). Không có khóa thì chỉ tìm theo từ khóa.

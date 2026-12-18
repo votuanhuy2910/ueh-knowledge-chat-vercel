@@ -2,6 +2,7 @@
 import Groq from "groq-sdk"
 
 import { env } from "../env"
+import { parseDuration, recordUsage } from "../usage"
 import type { Retrieved } from "./retriever"
 
 export const NO_ANSWER = "Xin lỗi, tôi không tìm thấy thông tin này trong tài liệu hiện có."
@@ -10,7 +11,7 @@ const SYSTEM_PROMPT = `Bạn là UEH Knowledge Chat, trợ lý tra cứu tài li
 
 Cách trả lời:
 - Chỉ dựa vào các đoạn trong thẻ <tai_lieu> của lượt hỏi hiện tại. Không dùng kiến thức bên ngoài để bổ sung quy định, số liệu, thời hạn hay tên người.
-- Sau mỗi ý lấy từ tài liệu, ghi số nguồn trong ngoặc vuông, ví dụ [1] hoặc [2][3]. Chỉ dùng số nguồn có trong <tai_lieu>.
+- Sau mỗi ý lấy từ tài liệu, ghi số nguồn trong ngoặc vuông, ví dụ [1] hoặc [2][3]. Chỉ dùng số nguồn có trong <tai_lieu>. Hệ thống dựa vào số này để liệt kê tên tài liệu cho người đọc, nên không viết "nguồn 1", "tài liệu số 2" trong câu và không lập danh sách nguồn ở cuối.
 - Nếu các đoạn tài liệu không chứa thông tin để trả lời, hãy trả lời đúng một câu: "${NO_ANSWER}" rồi có thể gợi ý người dùng hỏi lại cụ thể hơn. Không đoán.
 - Nếu tài liệu chỉ trả lời được một phần, trả lời phần có căn cứ và nói rõ phần nào tài liệu không đề cập.
 - Nếu các nguồn mâu thuẫn nhau, nêu cả hai và ghi nguồn của từng ý.
@@ -58,20 +59,58 @@ function groq(): Groq {
 
 async function* streamModel(model: string, messages: ReturnType<typeof buildMessages>) {
   const isGptOss = model.startsWith("openai/gpt-oss")
-  const stream = await groq().chat.completions.create({
-    model,
-    messages,
-    stream: true,
-    temperature: 0.2,
-    max_completion_tokens: env.groqMaxTokens,
-    // Không gửi phần suy luận về và suy luận ít để tiết kiệm hạn mức token
-    ...(isGptOss ? { include_reasoning: false, reasoning_effort: "low" as const } : {}),
-  })
-  for await (const chunk of stream) {
-    const choice = chunk.choices[0]
-    if (choice?.delta?.content) yield choice.delta.content
-    if (choice?.finish_reason === "length") yield "\n\n_(Câu trả lời đã bị cắt bớt vì quá dài.)_"
+  const { data: stream, response } = await groq()
+    .chat.completions.create({
+      model,
+      messages,
+      stream: true,
+      temperature: 0.2,
+      max_completion_tokens: env.groqMaxTokens,
+      // Không gửi phần suy luận về và suy luận ít để tiết kiệm hạn mức token
+      ...(isGptOss ? { include_reasoning: false, reasoning_effort: "low" as const } : {}),
+    })
+    .withResponse()
+  let usage: { prompt: number; completion: number } | null = null
+  let answerChars = 0
+  try {
+    for await (const chunk of stream) {
+      const u = chunk.x_groq?.usage
+      if (u?.prompt_tokens) {
+        // Token đọc từ bộ nhớ đệm của Groq không tính vào hạn mức
+        usage = { prompt: u.prompt_tokens - (u.prompt_tokens_details?.cached_tokens ?? 0), completion: u.completion_tokens ?? 0 }
+      }
+      const choice = chunk.choices[0]
+      if (choice?.delta?.content) {
+        answerChars += choice.delta.content.length
+        yield choice.delta.content
+      }
+      if (choice?.finish_reason === "length") yield "\n\n_(Câu trả lời đã bị cắt bớt vì quá dài.)_"
+    }
+  } finally {
+    // Người dùng bấm dừng thì không nhận được số liệu ở cuối: ước lượng theo số ký tự
+    usage ??= {
+      prompt: estimateTokens(messages.reduce((n, m) => n + m.content.length, 0)),
+      completion: estimateTokens(answerChars),
+    }
+    await recordUsage({ model, promptTokens: usage.prompt, completionTokens: usage.completion, headers: response.headers })
   }
+}
+
+// Tiếng Việt với gpt-oss: khoảng 3 ký tự mỗi token
+const estimateTokens = (chars: number) => Math.ceil(chars / 3)
+
+/** Ghi lại khi Groq báo hết hạn mức NGÀY (hết hạn mức phút thì vài giây sau dùng lại được, không cần ghi). */
+async function recordDailyLimit(model: string, e: unknown) {
+  if (!(e instanceof Groq.RateLimitError) || !/per day|\b[TR]PD\b/i.test(e.message)) return
+  const seconds = Number(e.headers?.get("retry-after"))
+  const wait = seconds > 0 ? seconds * 1000 : parseDuration(/try again in ([\dhms.]+)/i.exec(e.message)?.[1])
+  await recordUsage({
+    model,
+    promptTokens: 0,
+    completionTokens: 0,
+    headers: e.headers,
+    exhaustedUntil: new Date(Date.now() + (wait ?? 3600_000)),
+  })
 }
 
 /** Trả về từng mẩu văn bản. Ném GenerationError với thông báo tiếng Việt khi có lỗi. */
@@ -87,6 +126,7 @@ export async function* streamAnswer(history: History, question: string, chunks: 
       }
       return
     } catch (e) {
+      await recordDailyLimit(models[i], e)
       const canFallback = !started && i < models.length - 1
       if (e instanceof Groq.RateLimitError && canFallback) {
         console.warn(`[groq] ${models[i]} hết hạn mức, chuyển sang ${models[i + 1]}`)
