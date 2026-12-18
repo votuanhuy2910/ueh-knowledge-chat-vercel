@@ -1,36 +1,146 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# UEH Knowledge Chat (bản deploy Vercel, miễn phí)
 
-## Getting Started
+Hệ thống hỏi đáp tài liệu nội bộ có trích dẫn nguồn, gồm 2 vai trò:
+- **Quản trị viên:** tải tài liệu, quản lý người dùng, xem thống kê.
+- **Người dùng:** hỏi đáp trên trang Chat.
 
-First, run the development server:
+Giao diện và trải nghiệm giữ nguyên bản cũ, theo design system UEH trong `design-system/` và skill UI-UX Pro Max. Phần backend được viết lại để **toàn bộ chạy trên Vercel bằng các gói miễn phí**.
+
+## Công nghệ
+
+| Phần | Công nghệ | Gói miễn phí |
+|---|---|---|
+| Giao diện + API | Next.js 16 (App Router, Route Handlers), React 19, Tailwind 4, shadcn/ui | Vercel Hobby |
+| Cơ sở dữ liệu | Postgres + pgvector trên **Neon** (cài từ Vercel Marketplace) | Neon Free (0,5 GB) |
+| Lưu tệp gốc | **Vercel Blob**, chế độ private | 1 GB |
+| Sinh câu trả lời | **Groq**, mô hình `openai/gpt-oss-120b`; tự chuyển sang `gpt-oss-20b` khi hết hạn mức | Groq Free |
+| Tìm theo nghĩa | **Gemini** `gemini-embedding-2` (768 chiều) | Google AI Studio Free |
+| Đọc tài liệu | unpdf (PDF), mammoth (Word), JSZip (PowerPoint), TXT/MD | – |
+| Đăng nhập | JWT (jose) + bcrypt; tài khoản riêng của hệ thống | – |
+
+**Cách tìm câu trả lời (RAG):**
+1. Đọc tài liệu.
+2. Chia thành đoạn khoảng 1.200 ký tự, giữ tên mục và số trang.
+3. Tạo embedding cho từng đoạn bằng Gemini.
+4. Khi người dùng hỏi, tìm lai: vector (pgvector) cộng từ khóa (full-text Postgres), gộp kết quả bằng RRF.
+5. Lấy 6 đoạn tốt nhất gửi cho Groq; câu trả lời trả về dạng stream, có trích dẫn [1], [2]…
+
+Câu hỏi không khớp tài liệu nào thì hệ thống trả lời "không tìm thấy" ngay, không tốn lượt gọi AI.
+
+---
+
+## 1. Chạy trên máy
+
+Yêu cầu: Node.js 20 trở lên. **Không cần cài Postgres hay Docker:** khi không có `DATABASE_URL`, ứng dụng tự dùng PGlite (Postgres chạy ngay trong Node) và lưu dữ liệu ở thư mục `.data/`.
 
 ```bash
+cd ueh-knowledge-chat-vercel
+npm install
+# Mở .env.local, điền GROQ_API_KEY (bắt buộc để hỏi đáp) và GEMINI_API_KEY (nên có)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mở http://localhost:3000 và đăng nhập bằng **admin@ueh.edu.vn / Admin@123**. Mật khẩu mặc định này chỉ dùng khi chạy trên máy; khi deploy phải tự đặt `ADMIN_PASSWORD`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Muốn xóa sạch dữ liệu thử để bắt đầu lại: tắt `npm run dev`, xóa thư mục `.data/`, rồi chạy lại.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## 2. Deploy lên Vercel
 
-To learn more about Next.js, take a look at the following resources:
+### Bước 1: Lấy 2 khóa API miễn phí
+- **Groq:** https://console.groq.com/keys, chọn **Create API Key**. Khóa có dạng `gsk_...`.
+- **Gemini:** https://aistudio.google.com/apikey, chọn **Create API key**.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Bước 2: Đưa mã nguồn lên GitHub
+Tạo một repo **riêng tư (private)** trên GitHub rồi chạy:
+```bash
+git add .
+git commit -m "UEH Knowledge Chat - Vercel"
+git branch -M main
+git remote add origin https://github.com/<tai-khoan>/ueh-knowledge-chat.git
+git push -u origin main
+```
+`.gitignore` đã chặn `.env.local` và `.data/`, nên khóa API và dữ liệu trên máy không bị đưa lên GitHub.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Bước 3: Tạo dự án trên Vercel
+1. Vào https://vercel.com/new, chọn repo vừa tạo, rồi bấm **Import**. Framework được tự nhận là Next.js, không cần đổi gì.
+2. Mở mục **Environment Variables** và thêm:
 
-## Deploy on Vercel
+   | Tên | Giá trị |
+   |---|---|
+   | `JWT_SECRET` | Chuỗi ngẫu nhiên dài. Tạo bằng `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
+   | `ADMIN_EMAIL` | Email quản trị, ví dụ `admin@ueh.edu.vn` |
+   | `ADMIN_PASSWORD` | Mật khẩu quản trị ban đầu (mạnh, ít nhất 8 ký tự) |
+   | `GROQ_API_KEY` | Khóa Groq |
+   | `GEMINI_API_KEY` | Khóa Gemini |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+3. Bấm **Deploy**. Lần đầu báo lỗi cơ sở dữ liệu là bình thường, vì chưa kết nối Neon; bước 4 sẽ sửa.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Bước 4: Kết nối cơ sở dữ liệu và nơi lưu tệp
+Trong dự án vừa tạo, vào tab **Storage**:
+1. **Neon:** chọn **Create Database**, rồi **Neon (Serverless Postgres)**, gói **Free**, chọn khu vực **Singapore**. Sau đó **Connect** vào dự án. Vercel tự thêm biến `DATABASE_URL`.
+2. **Blob:** chọn **Create Database**, rồi **Blob**, chế độ truy cập **Private**. Sau đó **Connect** vào dự án. Vercel tự thêm biến `BLOB_READ_WRITE_TOKEN`.
+3. Vào tab **Deployments**, mở bản mới nhất, chọn **⋯** rồi **Redeploy** để áp dụng các biến mới.
+
+Bảng dữ liệu và tài khoản quản trị được **tạo tự động ở lần truy cập đầu tiên**.
+
+### Bước 5: Kiểm tra
+- Mở `https://<ten-du-an>.vercel.app/api/health`, phải thấy `{"status":"ok"}`.
+- Đăng nhập bằng `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Trang **Tổng quan** sẽ báo nếu còn thiếu khóa hoặc chưa kết nối Blob.
+- Vào **Tài liệu** và tải tài liệu lên. **Giữ trang mở cho tới khi các tài liệu chuyển sang "Sẵn sàng".** Trên Vercel không có tiến trình chạy nền, nên trang này điều khiển việc xử lý. Nếu lỡ đóng trang, lần mở sau hệ thống làm tiếp phần còn lại.
+- Đổi mật khẩu quản trị trong menu tài khoản, rồi tạo tài khoản cho người dùng ở trang **Người dùng**.
+
+Từ đó về sau, mỗi lần `git push` lên nhánh `main`, Vercel tự deploy lại.
+
+---
+
+## 3. Giới hạn của gói miễn phí (cần biết trước khi dùng thật)
+
+- **Groq Free:** hạn mức thấp, cỡ vài chục yêu cầu mỗi phút và vài nghìn đến vài chục nghìn token mỗi phút, tùy mô hình. Xem con số chính xác tại https://console.groq.com/settings/limits. Khi nhiều người hỏi cùng lúc, hệ thống tự chuyển sang mô hình dự phòng; nếu cả hai cùng hết hạn mức, người dùng thấy thông báo "thử lại sau ít phút".
+- **Gemini Free:** có giới hạn số yêu cầu mỗi phút và mỗi ngày. Tài liệu dài sẽ được xử lý thành nhiều đợt, và trang Tài liệu hiển thị thời gian chờ. **Ở gói miễn phí, Google được dùng dữ liệu gửi lên để cải thiện sản phẩm.** Vì vậy chỉ dùng cho tài liệu không nhạy cảm. Dữ liệu cũng được gửi cho Groq.
+- **Vercel Hobby:** chỉ dành cho mục đích cá nhân, phi thương mại. Mỗi yêu cầu chạy tối đa khoảng 60 giây (đã cấu hình sẵn).
+- **Neon Free:** 0,5 GB, đủ cho khoảng vài chục nghìn đoạn tài liệu. Cơ sở dữ liệu tự "ngủ" khi không dùng; lần truy cập đầu sau khi ngủ chậm hơn khoảng 1 giây.
+- **Không đọc được PDF scan (ảnh chụp):** bản miễn phí không có OCR. Hãy dùng PDF có thể chọn và sao chép chữ.
+
+Khi dùng chính thức cho nhiều người, nên nâng lên gói trả phí của Groq và Gemini (Google không dùng dữ liệu của gói trả phí), hoặc chuyển sang máy chủ nội bộ.
+
+---
+
+## 4. Cấu trúc mã nguồn
+
+```
+src/
+  app/
+    login/, chat/, admin/        Giao diện (giữ nguyên bản cũ)
+    api/                         Backend: Route Handlers, cùng đường dẫn API với bản FastAPI cũ
+  server/
+    env.ts                       Đọc biến môi trường
+    db.ts                        Neon (pg) hoặc PGlite + tạo bảng tự động
+    auth.ts, http.ts             Đăng nhập JWT, phân quyền, lỗi tiếng Việt
+    storage.ts                   Vercel Blob (private) hoặc thư mục .data/uploads
+    rag/parser.ts                Đọc PDF/Word/PowerPoint/TXT/MD, nhận tiêu đề "Chương/Điều/1."
+    rag/chunker.ts               Chia đoạn, giữ mục và số trang
+    rag/embed.ts                 Gemini embedding
+    rag/retriever.ts             Tìm lai vector + từ khóa, gộp RRF
+    rag/generator.ts             Groq, prompt trích dẫn, chuyển mô hình khi hết hạn mức
+    rag/ingest.ts                Xử lý tài liệu từng lượt, làm tiếp được khi bị gián đoạn
+  components/, lib/              Thành phần giao diện, gọi API
+samples/                         3 tài liệu mẫu (nội dung hư cấu) để thử
+design-system/                   Design system UEH (UI-UX Pro Max)
+```
+
+Các biến tùy chỉnh khác (kích thước đoạn, số nguồn, ngưỡng tìm kiếm…) nằm trong `.env.example`.
+
+## 5. Xử lý sự cố
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| `/api/health` báo "Chưa cấu hình DATABASE_URL" | Chưa kết nối Neon (bước 4), hoặc chưa Redeploy sau khi kết nối |
+| Đăng nhập báo "Chưa có tài khoản quản trị" | Thiếu `ADMIN_PASSWORD`: thêm biến rồi Redeploy |
+| Không tải tệp lên được, báo chưa kết nối Blob | Tạo Blob store **Private**, Connect vào dự án, rồi Redeploy |
+| Hỏi đáp báo chưa cấu hình `GROQ_API_KEY` hoặc khóa sai | Kiểm tra lại biến `GROQ_API_KEY` rồi Redeploy |
+| Tài liệu đứng ở "Đang xử lý" | Mở trang **Tài liệu** và giữ mở; nếu có thông báo chờ thì đó là giới hạn tốc độ của Gemini |
+| Tài liệu báo lỗi "Không trích xuất được chữ" | Tệp là bản scan: dùng bản PDF có chữ, hoặc tệp Word gốc |
+| Tài liệu báo lỗi "Gemini trả lỗi 403" | Đọc phần "Chi tiết từ Google" trong thông báo. Nếu là *has been suspended*: tạo khóa mới trong **dự án mới** tại aistudio.google.com/apikey, thay `GEMINI_API_KEY`, rồi bấm **Xử lý lại** |
+| Trả lời lạc đề hoặc hay báo "không tìm thấy" | Chỉnh `MIN_VECTOR_SIM` (mặc định 0.72): tăng lên nếu hay lạc đề, giảm xuống nếu hay báo không tìm thấy |

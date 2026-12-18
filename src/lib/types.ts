@@ -1,0 +1,76 @@
+export type Role = "admin" | "user"
+
+export interface User {
+  id: number
+  email: string
+  full_name: string
+  role: Role
+  is_active: boolean
+  created_at: string
+}
+
+export type DocStatus = "processing" | "ready" | "failed"
+
+export interface DocumentItem {
+  id: number
+  title: string
+  filename: string
+  size_bytes: number
+  category: string | null
+  status: DocStatus
+  error: string | null
+  page_count: number | null
+  chunk_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface ChunkItem {
+  id: number
+  chunk_index: number
+  heading: string | null
+  content: string
+  page_start: number | null
+  page_end: number | null
+}
+
+export interface Source {
+  n: number
+  chunk_id: number
+  document_id: number
+  title: string
+  heading: string | null
+  page_start: number | null
+  page_end: number | null
+  snippet: string
+}
+
+export interface Conversation {
+  id: number
+  title: string
+  created_at: string
+  updated_at: string
+}
+
+export interface ChatMessage {
+  id: number | string
+  role: "user" | "assistant"
+  content: string
+  sources: Source[] | null
+  no_answer: boolean
+  created_at: string
+  // chỉ có ở phía giao diện
+  pending?: boolean
+  error?: string
+}
+
+export interface Stats {
+  documents: { total: number; ready: number; processing: number; failed: number }
+  chunks: number
+  users: number
+  conversations: number
+  questions: number
+  unanswered: number
+  questions_per_day: { date: string; count: number }[]
+  recent_unanswered: { question: string; created_at: string }[]
+}
