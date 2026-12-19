@@ -83,7 +83,7 @@ function LoginForm() {
             ))}
           </ul>
         </div>
-        <p className="text-sm text-white/70">Trường Đại học Kinh tế TP. Hồ Chí Minh</p>
+        <p className="text-sm text-white/70">Đại học Kinh tế Thành phố Hồ Chí Minh</p>
         <div aria-hidden="true" className="absolute -right-24 -bottom-24 size-72 rounded-full border-[28px] border-brand-orange/80" />
       </section>
 
