@@ -4,6 +4,7 @@ import { jwtVerify, SignJWT } from "jose"
 import { sql } from "./db"
 import { env } from "./env"
 import { HttpError } from "./http"
+import { hubRole } from "./hub"
 
 export interface UserRow {
   id: number
@@ -13,12 +14,13 @@ export interface UserRow {
   is_active: boolean
   created_at: Date
   password_hash: string
+  hub_id: string | null
 }
 
-export const USER_COLUMNS = "id, email, full_name, role, is_active, created_at"
+export const USER_COLUMNS = "id, email, full_name, role, is_active, created_at, hub_id"
 
 export function publicUser(u: Omit<UserRow, "password_hash"> & { password_hash?: string }) {
-  return { id: u.id, email: u.email, full_name: u.full_name, role: u.role, is_active: u.is_active, created_at: u.created_at }
+  return { id: u.id, email: u.email, full_name: u.full_name, role: u.role, is_active: u.is_active, created_at: u.created_at, from_hub: !!u.hub_id }
 }
 
 export const hashPassword = (pw: string) => bcrypt.hash(pw, 10)
@@ -33,12 +35,13 @@ function secret(): Uint8Array {
   return new TextEncoder().encode(s)
 }
 
-export async function createToken(user: { id: number; role: string }) {
-  return new SignJWT({ role: user.role })
+/** `grant`: giấy phép của Hub, chỉ có ở phiên mở từ Hub. Phiên này dài hơn vì quyền được hỏi lại liên tục. */
+export async function createToken(user: { id: number; role: string }, grant?: string) {
+  return new SignJWT({ role: user.role, ...(grant && { hub: grant }) })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(String(user.id))
     .setIssuedAt()
-    .setExpirationTime(`${env.jwtExpireHours}h`)
+    .setExpirationTime(grant ? "7d" : `${env.jwtExpireHours}h`)
     .sign(secret())
 }
 
@@ -47,15 +50,22 @@ export async function requireUser(req: Request): Promise<UserRow> {
   const token = header.startsWith("Bearer ") ? header.slice(7) : ""
   if (!token) throw new HttpError(401, "Bạn cần đăng nhập.")
   let userId: number
+  let grant: unknown
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] })
     userId = Number(payload.sub)
+    grant = payload.hub
   } catch (e) {
     if (e instanceof HttpError) throw e
     throw new HttpError(401, "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.")
   }
   const [user] = await sql<UserRow>("SELECT * FROM users WHERE id = $1", [userId])
   if (!user || !user.is_active) throw new HttpError(401, "Tài khoản không tồn tại hoặc đã bị khóa.")
+  if (user.hub_id) {
+    const role = typeof grant === "string" ? await hubRole(grant) : null
+    if (!role) throw new HttpError(401, "Quyền mở từ Hub đã hết. Hãy đóng tab rồi mở lại từ Hub.")
+    user.role = role
+  }
   return user
 }
 

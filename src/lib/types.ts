@@ -7,6 +7,8 @@ export interface User {
   role: Role
   is_active: boolean
   created_at: string
+  /** Tài khoản của UEH Admin Hub: tên, vai trò và mật khẩu quản lý ở Hub */
+  from_hub: boolean
 }
 
 export type DocStatus = "processing" | "ready" | "failed"

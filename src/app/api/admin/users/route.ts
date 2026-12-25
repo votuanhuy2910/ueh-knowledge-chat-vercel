@@ -4,7 +4,8 @@ import { HttpError, isEmail, json, readJson, route, str } from "@/server/http"
 
 export const GET = route(async (req) => {
   await requireAdmin(req)
-  return json(await sql(`SELECT ${USER_COLUMNS} FROM users ORDER BY created_at DESC, id DESC`))
+  const rows = await sql<UserRow>(`SELECT ${USER_COLUMNS} FROM users ORDER BY created_at DESC, id DESC`)
+  return json(rows.map(publicUser))
 })
 
 export const POST = route(async (req) => {

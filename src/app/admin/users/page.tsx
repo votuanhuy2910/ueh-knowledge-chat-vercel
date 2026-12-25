@@ -317,7 +317,7 @@ export default function UsersPage() {
                         {u.full_name}
                         {isMe && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(bạn)</span>}
                       </p>
-                      <p className="text-xs text-muted-foreground">{u.email}</p>
+                      <p className="text-xs text-muted-foreground">{u.from_hub ? `Từ Admin Hub · ${u.email.replace(/@hub$/, "")}` : u.email}</p>
                       {!u.is_active && (
                         <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-destructive sm:hidden">
                           <Lock className="size-3" aria-hidden="true" /> Đã khóa
@@ -352,10 +352,10 @@ export default function UsersPage() {
                           <MoreHorizontal aria-hidden="true" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48">
-                          <DropdownMenuItem onClick={() => setForm({ kind: "edit", user: u })}>
+                          <DropdownMenuItem disabled={u.from_hub} onClick={() => setForm({ kind: "edit", user: u })}>
                             <Pencil aria-hidden="true" /> Sửa thông tin
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setForm({ kind: "password", user: u })}>
+                          <DropdownMenuItem disabled={u.from_hub} onClick={() => setForm({ kind: "password", user: u })}>
                             <KeyRound aria-hidden="true" /> Đặt lại mật khẩu
                           </DropdownMenuItem>
                           <DropdownMenuItem disabled={isMe} onClick={() => toggleActive(u)}>
