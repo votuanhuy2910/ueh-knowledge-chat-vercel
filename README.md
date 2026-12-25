@@ -133,7 +133,15 @@ design-system/                   Design system UEH (UI-UX Pro Max)
 
 Các biến tùy chỉnh khác (kích thước đoạn, số nguồn, ngưỡng tìm kiếm…) nằm trong `.env.example`.
 
-## 5. Xử lý sự cố
+## 5. Mở từ UEH Admin Hub
+
+Mở trong Hub thì vào thẳng, không cần mật khẩu: quản trị của Hub là quản trị viên, người được giao ứng dụng là người dùng. Tài khoản Chat tương ứng tự tạo ở lần mở đầu tiên (ghi **Từ Admin Hub** ở trang Người dùng); tên, vai trò và mật khẩu quản lý ở Hub. Thu quyền ở Hub có hiệu lực sau khoảng 2 phút.
+
+Người vào thẳng website vẫn dùng tài khoản cấp ở trang **Người dùng** như cũ.
+
+Không cần thêm biến môi trường. Có thể đổi `HUB_URL` (mặc định `https://admin-hub-sync.vercel.app`) và `HUB_APP` (mặc định `knowledge-chat`).
+
+## 6. Xử lý sự cố
 
 | Hiện tượng | Cách xử lý |
 |---|---|

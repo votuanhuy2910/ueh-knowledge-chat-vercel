@@ -76,6 +76,9 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Người của UEH Admin Hub (xem hub.ts); NULL là tài khoản riêng của Knowledge Chat
+ALTER TABLE users ADD COLUMN IF NOT EXISTS hub_id TEXT UNIQUE;
+
 CREATE TABLE IF NOT EXISTS documents (
   id SERIAL PRIMARY KEY,
   title TEXT NOT NULL,

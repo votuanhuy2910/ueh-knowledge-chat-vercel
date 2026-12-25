@@ -17,6 +17,9 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
   const role = body.role === "admin" || body.role === "user" ? body.role : undefined
   const isActive = typeof body.is_active === "boolean" ? body.is_active : undefined
   const password = str(body, "password", { min: 8, max: 128, optional: true, label: "Mật khẩu" })
+  if (user.hub_id && (password || fullName || (role && role !== user.role))) {
+    throw new HttpError(400, "Tài khoản này đến từ UEH Admin Hub. Hãy sửa ở mục Người dùng của Hub.")
+  }
   const [saved] = await sql<UserRow>(
     `UPDATE users SET
        full_name = COALESCE($2, full_name),
