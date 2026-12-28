@@ -19,10 +19,13 @@ export interface UserRow {
   grant?: string
 }
 
+/** Chủ Hub: Quản trị cấp cao duy nhất. Chỉ người này quản lý được tài khoản quản trị; quản trị viên khác không thấy tài khoản này. */
+export const isOwner = (u: { hub_id: string | null }) => u.hub_id === "owner"
+
 export const USER_COLUMNS = "id, email, full_name, role, is_active, created_at, hub_id"
 
 export function publicUser(u: Omit<UserRow, "password_hash"> & { password_hash?: string }) {
-  return { id: u.id, email: u.email, full_name: u.full_name, role: u.role, is_active: u.is_active, created_at: u.created_at, from_hub: !!u.hub_id }
+  return { id: u.id, email: u.email, full_name: u.full_name, role: u.role, is_active: u.is_active, created_at: u.created_at, from_hub: !!u.hub_id, is_owner: isOwner(u) }
 }
 
 export const hashPassword = (pw: string) => bcrypt.hash(pw, 10)

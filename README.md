@@ -89,7 +89,7 @@ Bảng dữ liệu và tài khoản quản trị được **tạo tự động �
 - Mở `https://<ten-du-an>.vercel.app/api/health`, phải thấy `{"status":"ok"}`.
 - Đăng nhập bằng `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Trang **Tổng quan** sẽ báo nếu còn thiếu khóa hoặc chưa kết nối Blob.
 - Vào **Tài liệu** và tải tài liệu lên. **Giữ trang mở cho tới khi các tài liệu chuyển sang "Sẵn sàng".** Trên Vercel không có tiến trình chạy nền, nên trang này điều khiển việc xử lý. Nếu lỡ đóng trang, lần mở sau hệ thống làm tiếp phần còn lại.
-- Đổi mật khẩu quản trị trong menu tài khoản, rồi tạo tài khoản cho người dùng ở trang **Người dùng**.
+- Đổi mật khẩu quản trị trong menu tài khoản, rồi tạo tài khoản cho người dùng ở trang **Người dùng**. Tạo thêm quản trị viên thì mở Chat từ Hub bằng Chủ Hub.
 
 Từ đó về sau, mỗi lần `git push` lên nhánh `main`, Vercel tự deploy lại.
 
@@ -139,7 +139,7 @@ Mở trong Hub thì vào thẳng, không cần mật khẩu: quản trị của 
 
 Người vào thẳng website vẫn dùng tài khoản cấp ở trang **Người dùng** như cũ.
 
-Quản trị viên sửa được họ tên và đặt lại mật khẩu của người dùng từ Hub ngay ở trang **Người dùng**; thay đổi lưu về Hub nên áp dụng cho mọi ứng dụng. Tài khoản quản trị của Hub chỉ sửa ở Hub. Quản trị viên mở từ Hub thì làm được ngay. Để quản trị viên dùng tài khoản riêng của website cũng làm được, đặt biến `HUB_ADMIN_KEY` giống nhau ở dự án này và dự án máy chủ của Hub (từ 32 ký tự, tạo như `JWT_SECRET`), rồi Redeploy cả hai.
+Quản trị viên sửa được họ tên và đặt lại mật khẩu của người dùng từ Hub ngay ở trang **Người dùng**; thay đổi lưu về Hub nên áp dụng cho mọi ứng dụng. Chỉ **Chủ Hub** (Quản trị cấp cao duy nhất, mở Chat từ Hub) quản lý được tài khoản quản trị và cấp quyền quản trị; các quản trị viên khác không thấy tài khoản Chủ Hub, và chỉ quản lý được người dùng. Quản trị viên mở từ Hub thì làm được ngay. Để quản trị viên dùng tài khoản riêng của website cũng làm được, đặt biến `HUB_ADMIN_KEY` giống nhau ở dự án này và dự án máy chủ của Hub (từ 32 ký tự, tạo như `JWT_SECRET`), rồi Redeploy cả hai.
 
 Ngoài ra không cần thêm biến môi trường. Có thể đổi `HUB_URL` (mặc định `https://admin-hub-sync.vercel.app`) và `HUB_APP` (mặc định `knowledge-chat`).
 

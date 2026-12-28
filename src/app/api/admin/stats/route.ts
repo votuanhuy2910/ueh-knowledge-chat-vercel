@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/server/auth"
+import { isOwner, requireAdmin } from "@/server/auth"
 import { sql } from "@/server/db"
 import { json, route } from "@/server/http"
 
@@ -6,17 +6,18 @@ const VN_OFFSET_MS = 7 * 3600_000
 const vnDate = (d: Date) => new Date(d.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10)
 
 export const GET = route(async (req) => {
-  await requireAdmin(req)
+  const admin = await requireAdmin(req)
   const days = Math.max(1, Math.min(Number(new URL(req.url).searchParams.get("days")) || 14, 90))
 
   const [docs, [counts], perDayRows, unansweredRows] = await Promise.all([
     sql<{ status: string; n: number }>("SELECT status, count(*)::int AS n FROM documents GROUP BY status"),
     sql<{ chunks: number; users: number; conversations: number; questions: number; unanswered: number }>(
       `SELECT (SELECT count(*)::int FROM chunks) AS chunks,
-              (SELECT count(*)::int FROM users) AS users,
+              (SELECT count(*)::int FROM users WHERE $1 OR hub_id IS DISTINCT FROM 'owner') AS users,
               (SELECT count(*)::int FROM conversations) AS conversations,
               (SELECT count(*)::int FROM messages WHERE role = 'user') AS questions,
               (SELECT count(*)::int FROM messages WHERE role = 'assistant' AND no_answer) AS unanswered`,
+      [isOwner(admin)],
     ),
     sql<{ created_at: Date }>(
       "SELECT created_at FROM messages WHERE role = 'user' AND created_at >= now() - make_interval(days => $1)",

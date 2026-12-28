@@ -37,3 +37,6 @@ export function initials(name: string): string {
   const last = parts[parts.length - 1] ?? ""
   return (last[0] ?? "?").toUpperCase()
 }
+
+export const roleLabel = (u: { role: "admin" | "user"; is_owner: boolean }) =>
+  u.is_owner ? "Quản trị cấp cao" : u.role === "admin" ? "Quản trị viên" : "Người dùng"

@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useAuth } from "@/lib/auth"
-import { initials } from "@/lib/format"
+import { initials, roleLabel } from "@/lib/format"
 
 export function UserMenu({ context }: { context: "chat" | "admin" }) {
   const { user, logout } = useAuth()
@@ -39,7 +39,7 @@ export function UserMenu({ context }: { context: "chat" | "admin" }) {
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium">{user.full_name}</span>
             <span className="block truncate text-xs text-muted-foreground">
-              {user.role === "admin" ? "Quản trị viên" : "Người dùng"}
+              {roleLabel(user)}
             </span>
           </span>
           <ChevronsUpDown className="size-4 text-muted-foreground" aria-hidden="true" />

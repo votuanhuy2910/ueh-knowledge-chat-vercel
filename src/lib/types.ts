@@ -9,6 +9,8 @@ export interface User {
   created_at: string
   /** Tài khoản của UEH Admin Hub: tên và mật khẩu sửa ở đây sẽ lưu về Hub, vai trò chỉ đổi được ở Hub */
   from_hub: boolean
+  /** Chủ Hub: Quản trị cấp cao duy nhất, quản lý được cả tài khoản quản trị */
+  is_owner: boolean
 }
 
 export type DocStatus = "processing" | "ready" | "failed"

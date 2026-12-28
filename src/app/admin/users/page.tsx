@@ -25,7 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { api } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
-import { formatDate } from "@/lib/format"
+import { formatDate, roleLabel } from "@/lib/format"
 import type { Role, User } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -54,10 +54,13 @@ const selectClass =
 
 function UserForm({
   mode,
+  canGrant,
   onClose,
   onSaved,
 }: {
   mode: FormMode
+  /** Được chọn vai trò: chỉ Chủ Hub */
+  canGrant: boolean
   onClose: () => void
   onSaved: (u: User, issuedPassword?: string) => void
 }) {
@@ -81,7 +84,7 @@ function UserForm({
         saved = await api<User>("/api/admin/users", { method: "POST", json: { email, full_name: fullName, password, role } })
         toast.success(`Đã tạo tài khoản cho ${saved.full_name}.`)
       } else if (mode.kind === "edit") {
-        saved = await api<User>(`/api/admin/users/${mode.user.id}`, { method: "PATCH", json: { full_name: fullName, role: editingUser?.from_hub ? undefined : role } })
+        saved = await api<User>(`/api/admin/users/${mode.user.id}`, { method: "PATCH", json: { full_name: fullName, role: canGrant && !editingUser?.from_hub ? role : undefined } })
         toast.success("Đã lưu thay đổi.")
       } else {
         saved = await api<User>(`/api/admin/users/${mode.user.id}`, { method: "PATCH", json: { password } })
@@ -124,7 +127,7 @@ function UserForm({
               <Label htmlFor="u-name">Họ và tên</Label>
               <Input id="u-name" className="h-10" value={fullName} maxLength={editingUser?.from_hub ? 80 : 255} onChange={(e) => setFullName(e.target.value)} />
             </div>
-            {!editingUser?.from_hub && (
+            {canGrant && !editingUser?.from_hub && (
               <div className="grid gap-1.5">
                 <Label htmlFor="u-role">Vai trò</Label>
                 <select id="u-role" className={selectClass} value={role} onChange={(e) => setRole(e.target.value as Role)}>
@@ -200,7 +203,7 @@ function IssuedPasswordDialog({ issued, onClose }: { issued: Issued | null; onCl
           <DialogTitle>Thông tin đăng nhập</DialogTitle>
           <DialogDescription>
             {issued?.isNew ? "Tài khoản đã được tạo." : "Mật khẩu đã được đặt lại."} {issued?.user.from_hub
-              ? "Quản trị viên xem lại được ở mục Người dùng của Admin Hub."
+              ? (issued.user.role === "admin" ? "Mật khẩu chỉ hiển thị lần này." : "Quản trị viên xem lại được ở mục Người dùng của Admin Hub.")
               : "Mật khẩu chỉ hiển thị lần này, hệ thống không lưu lại ở dạng đọc được."}{" "}
             Hãy gửi cho {issued?.user.full_name} qua kênh an toàn.
           </DialogDescription>
@@ -324,7 +327,9 @@ export default function UsersPage() {
             <TableBody>
               {visible.map((u) => {
                 const isMe = u.id === me?.id
-                const hubAdmin = u.from_hub && u.role === "admin" // tài khoản quản trị của Hub chỉ sửa ở Hub
+                // Tài khoản quản trị chỉ Chủ Hub quản lý được; máy chủ cũng kiểm tra như vậy
+                const locked = u.role === "admin" && !isMe && !me?.is_owner
+                const noEdit = locked || u.is_owner || (isMe && u.from_hub)
                 return (
                   <TableRow key={u.id}>
                     <TableCell className="pl-4">
@@ -346,7 +351,7 @@ export default function UsersPage() {
                           u.role === "admin" ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground",
                         )}
                       >
-                        {u.role === "admin" ? "Quản trị viên" : "Người dùng"}
+                        {roleLabel(u)}
                       </span>
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
@@ -367,19 +372,23 @@ export default function UsersPage() {
                           <MoreHorizontal aria-hidden="true" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48">
-                          {hubAdmin && <p className="px-2 py-1.5 text-xs text-muted-foreground">Tài khoản quản trị của Hub: sửa tên, mật khẩu ở Admin Hub.</p>}
-                          <DropdownMenuItem disabled={hubAdmin} onClick={() => setForm({ kind: "edit", user: u })}>
+                          {noEdit && (
+                            <p className="px-2 py-1.5 text-xs text-muted-foreground">
+                              {locked ? "Chỉ Quản trị cấp cao (Chủ Hub) quản lý được tài khoản quản trị." : "Tài khoản của bạn được quản lý ở Admin Hub."}
+                            </p>
+                          )}
+                          <DropdownMenuItem disabled={noEdit} onClick={() => setForm({ kind: "edit", user: u })}>
                             <Pencil aria-hidden="true" /> Sửa thông tin
                           </DropdownMenuItem>
-                          <DropdownMenuItem disabled={hubAdmin} onClick={() => setForm({ kind: "password", user: u })}>
+                          <DropdownMenuItem disabled={noEdit} onClick={() => setForm({ kind: "password", user: u })}>
                             <KeyRound aria-hidden="true" /> Đặt lại mật khẩu
                           </DropdownMenuItem>
-                          <DropdownMenuItem disabled={isMe} onClick={() => toggleActive(u)}>
+                          <DropdownMenuItem disabled={isMe || locked} onClick={() => toggleActive(u)}>
                             {u.is_active ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
                             {u.is_active ? "Khóa tài khoản" : "Mở khóa"}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem variant="destructive" disabled={isMe} onClick={() => setDeleting(u)}>
+                          <DropdownMenuItem variant="destructive" disabled={isMe || locked} onClick={() => setDeleting(u)}>
                             <Trash2 aria-hidden="true" /> Xóa
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -398,6 +407,7 @@ export default function UsersPage() {
           <UserForm
             key={form.kind + ("user" in form ? form.user.id : "")}
             mode={form}
+            canGrant={!!me?.is_owner}
             onClose={() => setForm(null)}
             onSaved={(u, pw) => {
               upsert(u)

@@ -56,7 +56,7 @@ const EDIT_ERRORS: Record<string, [number, string]> = {
   weak: [400, "Mật khẩu cần từ 8 đến 200 ký tự."],
   ticket: [401, "Quyền mở từ Hub đã hết. Hãy đóng tab rồi mở lại từ Hub."],
   forbidden: [403, "Bạn không còn quyền quản trị ở Hub."],
-  rank: [403, "Đây là tài khoản quản trị của Hub. Hãy sửa ở mục Người dùng của Admin Hub."],
+  rank: [403, "Chỉ Quản trị cấp cao (Chủ Hub) sửa được tài khoản quản trị."],
   unassigned: [403, "Tài khoản này đang bị khóa ở Hub hoặc không còn được giao Knowledge Chat. Hãy sửa ở Admin Hub."],
   gone: [404, "Tài khoản này không còn ở Hub."],
   nokey: [503, "Máy chủ của Hub chưa đặt HUB_ADMIN_KEY nên tài khoản quản trị của website chưa sửa được người dùng của Hub."],
