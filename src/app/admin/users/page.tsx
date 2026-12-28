@@ -29,6 +29,9 @@ import { formatDate } from "@/lib/format"
 import type { Role, User } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
+/** Tên để đăng nhập: tài khoản từ Hub dùng tên đăng nhập của Hub, còn lại dùng email */
+const loginOf = (u: User) => (u.from_hub ? u.email.replace(/@hub$/, "") : u.email)
+
 type FormMode = { kind: "create" } | { kind: "edit"; user: User } | { kind: "password"; user: User }
 type Issued = { user: User; password: string; isNew: boolean }
 
@@ -78,7 +81,7 @@ function UserForm({
         saved = await api<User>("/api/admin/users", { method: "POST", json: { email, full_name: fullName, password, role } })
         toast.success(`Đã tạo tài khoản cho ${saved.full_name}.`)
       } else if (mode.kind === "edit") {
-        saved = await api<User>(`/api/admin/users/${mode.user.id}`, { method: "PATCH", json: { full_name: fullName, role } })
+        saved = await api<User>(`/api/admin/users/${mode.user.id}`, { method: "PATCH", json: { full_name: fullName, role: editingUser?.from_hub ? undefined : role } })
         toast.success("Đã lưu thay đổi.")
       } else {
         saved = await api<User>(`/api/admin/users/${mode.user.id}`, { method: "PATCH", json: { password } })
@@ -99,9 +102,16 @@ function UserForm({
     <DialogContent className="sm:max-w-md">
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
-        {editingUser && <DialogDescription>{editingUser.email}</DialogDescription>}
+        {editingUser && <DialogDescription>{editingUser.from_hub ? `Từ Admin Hub · ${loginOf(editingUser)}` : editingUser.email}</DialogDescription>}
       </DialogHeader>
       <form onSubmit={submit} className="grid gap-4" noValidate>
+        {editingUser?.from_hub && (
+          <p className="rounded-lg border bg-muted/40 p-3 text-sm">
+            {mode.kind === "password"
+              ? "Mật khẩu mới áp dụng cho Admin Hub và mọi ứng dụng dùng chung tài khoản này. Người dùng sẽ phải đăng nhập lại."
+              : "Tên mới được lưu ở Admin Hub và áp dụng cho mọi ứng dụng. Vai trò và quyền thì đổi ở Admin Hub."}
+          </p>
+        )}
         {mode.kind === "create" && (
           <div className="grid gap-1.5">
             <Label htmlFor="u-email">Email</Label>
@@ -112,15 +122,17 @@ function UserForm({
           <>
             <div className="grid gap-1.5">
               <Label htmlFor="u-name">Họ và tên</Label>
-              <Input id="u-name" className="h-10" value={fullName} maxLength={255} onChange={(e) => setFullName(e.target.value)} />
+              <Input id="u-name" className="h-10" value={fullName} maxLength={editingUser?.from_hub ? 80 : 255} onChange={(e) => setFullName(e.target.value)} />
             </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="u-role">Vai trò</Label>
-              <select id="u-role" className={selectClass} value={role} onChange={(e) => setRole(e.target.value as Role)}>
-                <option value="user">Người dùng – chỉ dùng trang Chat</option>
-                <option value="admin">Quản trị viên – quản lý tài liệu và tài khoản</option>
-              </select>
-            </div>
+            {!editingUser?.from_hub && (
+              <div className="grid gap-1.5">
+                <Label htmlFor="u-role">Vai trò</Label>
+                <select id="u-role" className={selectClass} value={role} onChange={(e) => setRole(e.target.value as Role)}>
+                  <option value="user">Người dùng – chỉ dùng trang Chat</option>
+                  <option value="admin">Quản trị viên – quản lý tài liệu và tài khoản</option>
+                </select>
+              </div>
+            )}
           </>
         )}
         {mode.kind !== "edit" && (
@@ -161,7 +173,7 @@ function UserForm({
 
 function IssuedPasswordDialog({ issued, onClose }: { issued: Issued | null; onClose: () => void }) {
   const [copied, setCopied] = useState(false)
-  const text = issued ? `Email: ${issued.user.email}\nMật khẩu: ${issued.password}` : ""
+  const text = issued ? `${issued.user.from_hub ? "Tên đăng nhập" : "Email"}: ${loginOf(issued.user)}\nMật khẩu: ${issued.password}` : ""
 
   async function copy() {
     try {
@@ -187,14 +199,16 @@ function IssuedPasswordDialog({ issued, onClose }: { issued: Issued | null; onCl
         <DialogHeader>
           <DialogTitle>Thông tin đăng nhập</DialogTitle>
           <DialogDescription>
-            {issued?.isNew ? "Tài khoản đã được tạo." : "Mật khẩu đã được đặt lại."} Mật khẩu chỉ hiển thị lần này, hệ thống
-            không lưu lại ở dạng đọc được. Hãy gửi cho {issued?.user.full_name} qua kênh an toàn.
+            {issued?.isNew ? "Tài khoản đã được tạo." : "Mật khẩu đã được đặt lại."} {issued?.user.from_hub
+              ? "Quản trị viên xem lại được ở mục Người dùng của Admin Hub."
+              : "Mật khẩu chỉ hiển thị lần này, hệ thống không lưu lại ở dạng đọc được."}{" "}
+            Hãy gửi cho {issued?.user.full_name} qua kênh an toàn.
           </DialogDescription>
         </DialogHeader>
         <dl className="grid gap-3 rounded-lg border bg-muted/40 p-4 text-sm">
           <div className="grid gap-0.5">
-            <dt className="text-xs text-muted-foreground">Email</dt>
-            <dd className="font-medium break-all">{issued?.user.email}</dd>
+            <dt className="text-xs text-muted-foreground">{issued?.user.from_hub ? "Tên đăng nhập" : "Email"}</dt>
+            <dd className="font-medium break-all">{issued && loginOf(issued.user)}</dd>
           </div>
           <div className="grid gap-0.5">
             <dt className="text-xs text-muted-foreground">Mật khẩu</dt>
@@ -310,6 +324,7 @@ export default function UsersPage() {
             <TableBody>
               {visible.map((u) => {
                 const isMe = u.id === me?.id
+                const hubAdmin = u.from_hub && u.role === "admin" // tài khoản quản trị của Hub chỉ sửa ở Hub
                 return (
                   <TableRow key={u.id}>
                     <TableCell className="pl-4">
@@ -317,7 +332,7 @@ export default function UsersPage() {
                         {u.full_name}
                         {isMe && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(bạn)</span>}
                       </p>
-                      <p className="text-xs text-muted-foreground">{u.from_hub ? `Từ Admin Hub · ${u.email.replace(/@hub$/, "")}` : u.email}</p>
+                      <p className="text-xs text-muted-foreground">{u.from_hub ? `Từ Admin Hub · ${loginOf(u)}` : u.email}</p>
                       {!u.is_active && (
                         <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-destructive sm:hidden">
                           <Lock className="size-3" aria-hidden="true" /> Đã khóa
@@ -352,10 +367,11 @@ export default function UsersPage() {
                           <MoreHorizontal aria-hidden="true" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48">
-                          <DropdownMenuItem disabled={u.from_hub} onClick={() => setForm({ kind: "edit", user: u })}>
+                          {hubAdmin && <p className="px-2 py-1.5 text-xs text-muted-foreground">Tài khoản quản trị của Hub: sửa tên, mật khẩu ở Admin Hub.</p>}
+                          <DropdownMenuItem disabled={hubAdmin} onClick={() => setForm({ kind: "edit", user: u })}>
                             <Pencil aria-hidden="true" /> Sửa thông tin
                           </DropdownMenuItem>
-                          <DropdownMenuItem disabled={u.from_hub} onClick={() => setForm({ kind: "password", user: u })}>
+                          <DropdownMenuItem disabled={hubAdmin} onClick={() => setForm({ kind: "password", user: u })}>
                             <KeyRound aria-hidden="true" /> Đặt lại mật khẩu
                           </DropdownMenuItem>
                           <DropdownMenuItem disabled={isMe} onClick={() => toggleActive(u)}>

@@ -15,6 +15,8 @@ export interface UserRow {
   created_at: Date
   password_hash: string
   hub_id: string | null
+  /** Giấy phép của Hub, chỉ có ở người đang gọi API bằng phiên mở từ Hub. Không lưu vào cơ sở dữ liệu. */
+  grant?: string
 }
 
 export const USER_COLUMNS = "id, email, full_name, role, is_active, created_at, hub_id"
@@ -65,6 +67,7 @@ export async function requireUser(req: Request): Promise<UserRow> {
     const role = typeof grant === "string" ? await hubRole(grant) : null
     if (!role) throw new HttpError(401, "Quyền mở từ Hub đã hết. Hãy đóng tab rồi mở lại từ Hub.")
     user.role = role
+    user.grant = grant as string
   }
   return user
 }

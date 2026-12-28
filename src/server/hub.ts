@@ -6,6 +6,7 @@
  */
 import type { UserRow } from "./auth"
 import { transaction } from "./db"
+import { env } from "./env"
 import { HttpError } from "./http"
 
 const HUB_URL = (process.env.HUB_URL || "https://admin-hub-sync.vercel.app").replace(/\/$/, "")
@@ -49,6 +50,46 @@ export async function hubRole(grant: string): Promise<UserRow["role"] | null> {
   if (seen.size > 500) seen.clear()
   seen.set(grant, { role, until: Date.now() + 120_000 })
   return role
+}
+
+const EDIT_ERRORS: Record<string, [number, string]> = {
+  weak: [400, "Mật khẩu cần từ 8 đến 200 ký tự."],
+  ticket: [401, "Quyền mở từ Hub đã hết. Hãy đóng tab rồi mở lại từ Hub."],
+  forbidden: [403, "Bạn không còn quyền quản trị ở Hub."],
+  rank: [403, "Đây là tài khoản quản trị của Hub. Hãy sửa ở mục Người dùng của Admin Hub."],
+  unassigned: [403, "Tài khoản này đang bị khóa ở Hub hoặc không còn được giao Knowledge Chat. Hãy sửa ở Admin Hub."],
+  gone: [404, "Tài khoản này không còn ở Hub."],
+  nokey: [503, "Máy chủ của Hub chưa đặt HUB_ADMIN_KEY nên tài khoản quản trị của website chưa sửa được người dùng của Hub."],
+  key: [503, "HUB_ADMIN_KEY ở Knowledge Chat và ở máy chủ của Hub không giống nhau."],
+}
+
+/**
+ * Sửa họ tên, mật khẩu của người dùng Hub: lưu ở Hub nên áp dụng cho mọi ứng dụng. Trả về họ tên sau khi lưu.
+ * Quản trị viên mở từ Hub dùng giấy phép của chính họ; quản trị viên của website dùng khóa chung HUB_ADMIN_KEY.
+ */
+export async function editHubUser(admin: UserRow, id: string, change: { name?: string; password?: string }): Promise<string> {
+  if (!admin.grant && !env.hubAdminKey) {
+    throw new HttpError(503, "Knowledge Chat chưa đặt HUB_ADMIN_KEY nên tài khoản quản trị của website chưa sửa được người dùng của Hub.")
+  }
+  let res: Response | undefined
+  let data: { name?: string; error?: string } | null = null
+  try {
+    res = await fetch(`${HUB_URL}/api/app-users`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...change, id, app: HUB_APP, ...(admin.grant ? { grant: admin.grant } : { key: env.hubAdminKey }) }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    })
+    data = await res.json()
+  } catch (e) {
+    console.error("[hub] app-users", res?.status, e)
+  }
+  if (res?.ok && data?.name) return data.name
+  const known = data?.error ? EDIT_ERRORS[data.error] : undefined
+  if (known) throw new HttpError(...known)
+  if (res) console.error("[hub] app-users", res.status, data?.error)
+  throw new HttpError(502, "Chưa lưu được vào máy chủ của Hub. Vui lòng thử lại sau.")
 }
 
 /** Tài khoản Chat gắn với một người của Hub, tự tạo ở lần mở đầu tiên. Không có mật khẩu nên không đăng nhập trên web được. */

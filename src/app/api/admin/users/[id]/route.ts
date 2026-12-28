@@ -1,5 +1,6 @@
 import { hashPassword, publicUser, requireAdmin, USER_COLUMNS, type UserRow } from "@/server/auth"
 import { sql } from "@/server/db"
+import { editHubUser } from "@/server/hub"
 import { HttpError, intParam, json, noContent, readJson, route, str } from "@/server/http"
 
 type Ctx = { params: Promise<{ id: string }> }
@@ -13,12 +14,17 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
   if (user.id === admin.id && (body.role === "user" || body.is_active === false)) {
     throw new HttpError(400, "Bạn không thể tự hạ quyền hoặc khóa tài khoản của chính mình.")
   }
-  const fullName = str(body, "full_name", { min: 1, max: 255, optional: true, label: "Họ và tên" })?.trim()
+  let fullName = str(body, "full_name", { min: 1, max: 255, optional: true, label: "Họ và tên" })?.trim()
   const role = body.role === "admin" || body.role === "user" ? body.role : undefined
   const isActive = typeof body.is_active === "boolean" ? body.is_active : undefined
-  const password = str(body, "password", { min: 8, max: 128, optional: true, label: "Mật khẩu" })
-  if (user.hub_id && (password || fullName || (role && role !== user.role))) {
-    throw new HttpError(400, "Tài khoản này đến từ UEH Admin Hub. Hãy sửa ở mục Người dùng của Hub.")
+  let password = str(body, "password", { min: 8, max: 128, optional: true, label: "Mật khẩu" })
+  if (user.hub_id) {
+    if (role && role !== user.role) throw new HttpError(400, "Vai trò của tài khoản từ Hub phải đổi ở mục Người dùng của Admin Hub.")
+    if (fullName || password) {
+      // Hub giữ tài khoản này: lưu ở Hub trước, thành công mới cập nhật tên ở đây. Mật khẩu không lưu ở Chat.
+      fullName = await editHubUser(admin, user.hub_id, { name: fullName, password })
+      password = undefined
+    }
   }
   const [saved] = await sql<UserRow>(
     `UPDATE users SET

@@ -7,7 +7,7 @@ export interface User {
   role: Role
   is_active: boolean
   created_at: string
-  /** Tài khoản của UEH Admin Hub: tên, vai trò và mật khẩu quản lý ở Hub */
+  /** Tài khoản của UEH Admin Hub: tên và mật khẩu sửa ở đây sẽ lưu về Hub, vai trò chỉ đổi được ở Hub */
   from_hub: boolean
 }
 

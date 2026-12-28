@@ -23,6 +23,8 @@ export const env = {
   jwtExpireHours: num("JWT_EXPIRE_HOURS", 12),
   adminEmail: (process.env.ADMIN_EMAIL || "admin@ueh.edu.vn").toLowerCase(),
   adminPassword: process.env.ADMIN_PASSWORD || (isProd ? "" : "Admin@123"),
+  // Khóa chung với máy chủ UEH Admin Hub, để quản trị viên có tài khoản riêng của website sửa được người dùng của Hub
+  hubAdminKey: cleanKey(process.env.HUB_ADMIN_KEY),
   adminName: process.env.ADMIN_NAME || "Quản trị viên",
 
   // Groq (sinh câu trả lời)

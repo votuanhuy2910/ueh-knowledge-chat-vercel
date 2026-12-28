@@ -135,11 +135,13 @@ Các biến tùy chỉnh khác (kích thước đoạn, số nguồn, ngưỡng 
 
 ## 5. Mở từ UEH Admin Hub
 
-Mở trong Hub thì vào thẳng, không cần mật khẩu: quản trị của Hub là quản trị viên, người được giao ứng dụng là người dùng. Tài khoản Chat tương ứng tự tạo ở lần mở đầu tiên (ghi **Từ Admin Hub** ở trang Người dùng); tên, vai trò và mật khẩu quản lý ở Hub. Thu quyền ở Hub có hiệu lực sau khoảng 2 phút.
+Mở trong Hub thì vào thẳng, không cần mật khẩu: quản trị của Hub là quản trị viên, người được giao ứng dụng là người dùng. Tài khoản Chat tương ứng tự tạo ở lần mở đầu tiên (ghi **Từ Admin Hub** ở trang Người dùng); vai trò và quyền quản lý ở Hub. Thu quyền ở Hub có hiệu lực sau khoảng 2 phút.
 
 Người vào thẳng website vẫn dùng tài khoản cấp ở trang **Người dùng** như cũ.
 
-Không cần thêm biến môi trường. Có thể đổi `HUB_URL` (mặc định `https://admin-hub-sync.vercel.app`) và `HUB_APP` (mặc định `knowledge-chat`).
+Quản trị viên sửa được họ tên và đặt lại mật khẩu của người dùng từ Hub ngay ở trang **Người dùng**; thay đổi lưu về Hub nên áp dụng cho mọi ứng dụng. Tài khoản quản trị của Hub chỉ sửa ở Hub. Quản trị viên mở từ Hub thì làm được ngay. Để quản trị viên dùng tài khoản riêng của website cũng làm được, đặt biến `HUB_ADMIN_KEY` giống nhau ở dự án này và dự án máy chủ của Hub (từ 32 ký tự, tạo như `JWT_SECRET`), rồi Redeploy cả hai.
+
+Ngoài ra không cần thêm biến môi trường. Có thể đổi `HUB_URL` (mặc định `https://admin-hub-sync.vercel.app`) và `HUB_APP` (mặc định `knowledge-chat`).
 
 ## 6. Xử lý sự cố
 
