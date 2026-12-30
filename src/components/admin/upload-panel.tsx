@@ -7,8 +7,8 @@ import { toast } from "sonner"
 
 import "./upload-panel.css"
 
+import { CategoryInput } from "@/components/admin/category-input"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { api, authHeaders, uploadWithProgress } from "@/lib/api"
 import { formatBytes } from "@/lib/format"
@@ -373,21 +373,7 @@ export function UploadPanel({ categories, onUploaded }: Props) {
 
       <div className="grid gap-1.5">
         <Label htmlFor="category">Danh mục (không bắt buộc)</Label>
-        <Input
-          id="category"
-          list="category-options"
-          placeholder="Ví dụ: Quy chế đào tạo, Học phí…"
-          className="h-10 rounded-xl"
-          value={category}
-          maxLength={200}
-          onChange={(e) => setCategory(e.target.value)}
-          disabled={busy}
-        />
-        <datalist id="category-options">
-          {categories.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
+        <CategoryInput id="category" value={category} onChange={setCategory} categories={categories} placeholder="Ví dụ: Quy chế đào tạo, Học phí…" disabled={busy} className="rounded-xl" />
       </div>
 
       {error && (

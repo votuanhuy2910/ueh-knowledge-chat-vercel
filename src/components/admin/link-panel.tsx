@@ -4,8 +4,8 @@ import { AlertCircle, Check, Link2, Loader2, RotateCw } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
+import { CategoryInput } from "@/components/admin/category-input"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { api } from "@/lib/api"
@@ -116,21 +116,7 @@ export function LinkPanel({ categories, onAdded, onFinished }: Props) {
 
       <div className="grid gap-1.5">
         <Label htmlFor="link-category">Danh mục (không bắt buộc)</Label>
-        <Input
-          id="link-category"
-          list="link-category-options"
-          placeholder="Ví dụ: Chương trình đào tạo"
-          className="h-10 rounded-xl"
-          value={category}
-          maxLength={200}
-          onChange={(e) => setCategory(e.target.value)}
-          disabled={busy}
-        />
-        <datalist id="link-category-options">
-          {categories.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
+        <CategoryInput id="link-category" value={category} onChange={setCategory} categories={categories} placeholder="Ví dụ: Chương trình đào tạo" disabled={busy} className="rounded-xl" />
       </div>
 
       <Button className="h-12 rounded-full text-[15px] font-semibold" disabled={busy || !links.length || tooMany} onClick={() => add(links)}>

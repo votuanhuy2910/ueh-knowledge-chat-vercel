@@ -4,6 +4,7 @@ import { Download, ExternalLink, Eye, FileText, Loader2, MoreHorizontal, Pencil,
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 
+import { CategoryInput } from "@/components/admin/category-input"
 import { LinkPanel } from "@/components/admin/link-panel"
 import { PageHeader } from "@/components/admin/page-header"
 import { StatusBadge } from "@/components/admin/status-badge"
@@ -390,19 +391,7 @@ export default function DocumentsPage() {
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="edit-category">Danh mục</Label>
-              <Input
-                id="edit-category"
-                list="edit-category-options"
-                className="h-10"
-                value={editCategory}
-                maxLength={200}
-                onChange={(e) => setEditCategory(e.target.value)}
-              />
-              <datalist id="edit-category-options">
-                {categories.map((c) => (
-                  <option key={c} value={c} />
-                ))}
-              </datalist>
+              <CategoryInput id="edit-category" value={editCategory} onChange={setEditCategory} categories={categories} />
             </div>
             <DialogFooter>
               <Button type="submit" className="h-10 px-4" disabled={!editTitle.trim()}>
