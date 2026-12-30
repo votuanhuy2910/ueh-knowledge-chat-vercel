@@ -5,15 +5,22 @@ const CITATION = /\[(\d{1,2}(?:\s*[,;]\s*\d{1,2})*)\](?!\()|【(\d{1,2})[^】]*�
 
 const numbersOf = (list: string) => list.split(/[,;]/).map((n) => Number(n.trim()))
 
-/** Các tài liệu được trích dẫn trong câu trả lời, theo thứ tự xuất hiện; mỗi tài liệu chỉ có một lần. */
-export function citedDocuments(text: string, sources: Source[]): Source[] {
-  const docs = new Map<number, Source>()
+/** Các đoạn thực sự được trích dẫn trong câu trả lời, theo thứ tự xuất hiện, không lặp. */
+export function citedSources<T extends { n: number }>(text: string, sources: T[]): T[] {
+  const cited = new Set<T>()
   for (const m of text.matchAll(CITATION)) {
     for (const n of numbersOf(m[1] ?? m[2])) {
       const s = sources.find((x) => x.n === n)
-      if (s && !docs.has(s.document_id)) docs.set(s.document_id, s)
+      if (s) cited.add(s)
     }
   }
+  return [...cited]
+}
+
+/** Các tài liệu được trích dẫn trong câu trả lời; mỗi tài liệu chỉ có một lần (lấy đoạn được trích đầu tiên). */
+export function citedDocuments(text: string, sources: Source[]): Source[] {
+  const docs = new Map<number, Source>()
+  for (const s of citedSources(text, sources)) if (!docs.has(s.document_id)) docs.set(s.document_id, s)
   return [...docs.values()]
 }
 

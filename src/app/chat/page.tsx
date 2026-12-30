@@ -1,6 +1,6 @@
 "use client"
 
-import { Menu, Plus, ScrollText, CalendarClock, GraduationCap, FileQuestion } from "lucide-react"
+import { Menu, Plus, ScrollText, Search, CalendarClock, GraduationCap, FileQuestion } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import { BrandName } from "@/components/brand"
 import { Composer, type ComposerHandle } from "@/components/chat/composer"
 import { ConversationList } from "@/components/chat/conversation-list"
+import { FindBar, type FindBarHandle } from "@/components/chat/find-bar"
 import { MessageItem } from "@/components/chat/message-item"
 import { FullScreenLoader, RequireAuth } from "@/components/require-auth"
 import {
@@ -29,6 +30,7 @@ import { UserMenu } from "@/components/user-menu"
 import { api, askStream } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import type { ChatMessage, Conversation } from "@/lib/types"
+import { cn } from "@/lib/utils"
 
 const SUGGESTIONS = [
   { icon: GraduationCap, text: "Điều kiện để được xét tốt nghiệp là gì?" },
@@ -88,6 +90,9 @@ function ChatApp() {
   const [renameValue, setRenameValue] = useState("")
   const [deleting, setDeleting] = useState<Conversation | null>(null)
 
+  const [finding, setFinding] = useState(false)
+
+  const findBar = useRef<FindBarHandle>(null)
   const composer = useRef<ComposerHandle>(null)
   const abortRef = useRef<AbortController | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -137,6 +142,19 @@ function ChatApp() {
   useEffect(() => {
     if (stickToBottom.current) bottomRef.current?.scrollIntoView({ block: "end" })
   }, [messages])
+
+  // Ctrl + F (⌘ + F trên máy Mac) mở ô tìm kiếm của trang; đang mở hộp thoại thì để trình duyệt tự xử lý
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.code !== "KeyF") return
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+      e.preventDefault()
+      setFinding(true)
+      findBar.current?.focus()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
 
   function onScroll() {
     const el = scrollRef.current
@@ -269,16 +287,42 @@ function ChatApp() {
         </SheetContent>
       </Sheet>
 
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className="relative flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-card/80 px-3 backdrop-blur md:px-6">
           <Button variant="ghost" size="icon" className="size-10 md:hidden" onClick={() => setMobileNav(true)} aria-label="Mở menu">
             <Menu aria-hidden="true" />
           </Button>
-          <h1 className="truncate font-heading text-[15px] font-semibold">{activeTitle ?? "Cuộc trò chuyện mới"}</h1>
+          <h1 className="min-w-0 flex-1 truncate font-heading text-[15px] font-semibold">{activeTitle ?? "Cuộc trò chuyện mới"}</h1>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-10"
+            onClick={() => setFinding((v) => !v)}
+            aria-label="Tìm trong trò chuyện"
+            aria-expanded={finding}
+            title="Tìm trong trò chuyện (Ctrl + F)"
+          >
+            <Search aria-hidden="true" />
+          </Button>
         </header>
 
+        {finding && (
+          <FindBar
+            ref={findBar}
+            scrollerRef={scrollRef}
+            activeId={activeId}
+            loading={loadingMessages}
+            onOpenConversation={selectConversation}
+            onClose={() => {
+              setFinding(false)
+              composer.current?.focus()
+            }}
+          />
+        )}
+
         <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[60rem] px-4 py-6 md:px-6">
+          {/* Đang tìm: chừa chỗ phía trên để ô tìm kiếm không che tin nhắn đầu tiên */}
+          <div className={cn("mx-auto w-full max-w-[60rem] px-4 py-6 md:px-6", finding && "pt-32")}>
             {loadingMessages ? (
               <div className="space-y-6" aria-busy="true" aria-label="Đang tải tin nhắn">
                 <Skeleton className="ml-auto h-10 w-1/2 rounded-2xl" />

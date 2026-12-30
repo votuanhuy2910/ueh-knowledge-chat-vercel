@@ -50,11 +50,23 @@ export interface Source {
   page_end: number | null
 }
 
+/** Đoạn của tài liệu mà câu trả lời đã trích dẫn */
+export type Excerpt = Omit<ChunkItem, "chunk_index">
+
 export interface Conversation {
   id: number
   title: string
   created_at: string
   updated_at: string
+}
+
+/** Một cuộc trò chuyện có từ khóa đang tìm, kèm đoạn chữ quanh chỗ tìm thấy */
+export interface SearchHit {
+  conversation_id: number
+  title: string
+  before: string
+  match: string
+  after: string
 }
 
 export interface ChatMessage {

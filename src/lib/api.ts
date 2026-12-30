@@ -102,9 +102,23 @@ export function uploadWithProgress<T>(path: string, form: FormData, onProgress: 
   })
 }
 
-export async function downloadDocument(documentId: number, filename: string) {
-  const res = await fetch(`${API_URL}/api/documents/${documentId}/file`, { headers: authHeaders() })
+/** Tệp gốc của tài liệu (máy chủ chỉ trả cho quản trị viên). */
+async function fetchDocument(documentId: number, signal?: AbortSignal): Promise<Response> {
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}/api/documents/${documentId}/file`, { headers: authHeaders(), signal })
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e
+    throw new ApiError("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.", 0)
+  }
   if (!res.ok) throw await errorFrom(res)
+  return res
+}
+
+export const documentBlob = async (documentId: number, signal?: AbortSignal) => (await fetchDocument(documentId, signal)).blob()
+
+export async function downloadDocument(documentId: number, filename: string) {
+  const res = await fetchDocument(documentId)
   // Lấy tên tệp gốc (kèm đuôi) từ header nếu có
   const cd = res.headers.get("Content-Disposition") ?? ""
   const star = /filename\*=UTF-8''([^;]+)/i.exec(cd)

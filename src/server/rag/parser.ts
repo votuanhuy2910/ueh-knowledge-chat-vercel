@@ -1,8 +1,9 @@
 /** Đọc nội dung tài liệu thành các đoạn (section) có tiêu đề mục và số trang. */
-import JSZip from "jszip"
 import mammoth from "mammoth"
 import { HTMLElement, parse as parseHtml } from "node-html-parser"
 import { extractText, getDocumentProxy, getMeta } from "unpdf"
+
+import { cleanText as clean, decodeText, readSlides } from "@/lib/document-text"
 
 export interface Section {
   heading: string | null
@@ -15,13 +16,6 @@ export interface ParsedDocument {
   pageCount: number | null
   title: string | null
 }
-
-const clean = (s: string) =>
-  s
-    .normalize("NFC")
-    .replace(/\u0000/g, "")
-    .replace(/[ \t ]+/g, " ")
-    .trim()
 
 // ---------------------------------------------------------------- nhận biết tiêu đề trong văn bản thuần
 function headingLevel(line: string): number | null {
@@ -167,20 +161,11 @@ async function parseDocx(data: Uint8Array): Promise<ParsedDocument> {
 
 // ---------------------------------------------------------------- PowerPoint (.pptx)
 async function parsePptx(data: Uint8Array): Promise<ParsedDocument> {
-  const zip = await JSZip.loadAsync(data)
-  const slides = Object.keys(zip.files)
-    .map((name) => /^ppt\/slides\/slide(\d+)\.xml$/.exec(name))
-    .filter((m): m is RegExpExecArray => !!m)
-    .sort((a, b) => Number(a[1]) - Number(b[1]))
+  const slides = await readSlides(data)
   const sections: Section[] = []
   let title: string | null = null
-  for (const [name, num] of slides) {
-    const xml = await zip.files[name].async("string")
-    const paras = [...xml.matchAll(/<a:p>([\s\S]*?)<\/a:p>/g)]
-      .map((p) => clean([...p[1].matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((t) => decodeXml(t[1])).join("")))
-      .filter(Boolean)
+  for (const { number: n, paragraphs: paras } of slides) {
     if (!paras.length) continue
-    const n = Number(num)
     const heading = `Slide ${n}: ${paras[0].slice(0, 120)}`
     if (n === 1) title = paras[0].slice(0, 200)
     const body = paras.slice(1).join("\n")
@@ -189,20 +174,7 @@ async function parsePptx(data: Uint8Array): Promise<ParsedDocument> {
   return { sections, pageCount: slides.length, title }
 }
 
-const decodeXml = (s: string) =>
-  s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&")
-
 // ---------------------------------------------------------------- TXT / Markdown
-function decodeText(data: Uint8Array): string {
-  if (data[0] === 0xff && data[1] === 0xfe) return new TextDecoder("utf-16le").decode(data.subarray(2))
-  if (data[0] === 0xfe && data[1] === 0xff) return new TextDecoder("utf-16be").decode(data.subarray(2))
-  try {
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(data)
-  } catch {
-    return new TextDecoder("windows-1258").decode(data) // mã hóa tiếng Việt cũ của Windows
-  }
-}
-
 function parseText(data: Uint8Array, markdown: boolean): ParsedDocument {
   const text = decodeText(data).replace(/\r\n?/g, "\n")
   const lines = text.split("\n")

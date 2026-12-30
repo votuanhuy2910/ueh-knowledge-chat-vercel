@@ -135,3 +135,6 @@
 .prose-chat th { background: var(--muted); font-weight: 600; }
 .prose-chat a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
 .prose-chat blockquote { border-left: 3px solid var(--border); padding-left: 0.9em; color: var(--muted-foreground); }
+/* Chữ tìm thấy bằng Ctrl + F trong trang Chat (components/chat/find-bar.tsx) */
+::highlight(find) { background-color: #ffe08a; color: #1c2b2d; }
+::highlight(find-current) { background-color: #f26f33; color: #1c2b2d; }

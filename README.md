@@ -23,7 +23,9 @@ Giao diện và trải nghiệm giữ nguyên bản cũ, theo design system UEH 
 2. Chia thành đoạn khoảng 1.200 ký tự, giữ tên mục và số trang.
 3. Tạo embedding cho từng đoạn bằng Gemini.
 4. Khi người dùng hỏi, tìm lai: vector (pgvector) cộng từ khóa (full-text Postgres), gộp kết quả bằng RRF.
-5. Lấy 6 đoạn tốt nhất gửi cho Groq; câu trả lời trả về dạng stream, cuối câu trả lời liệt kê tên các tài liệu được trích dẫn, quản trị viên bấm vào để tải tệp gốc, người dùng chỉ xem được tên.
+5. Lấy 6 đoạn tốt nhất gửi cho Groq; câu trả lời trả về dạng stream, cuối câu trả lời liệt kê tên các tài liệu được trích dẫn, bấm vào để xem trước. Quản trị viên xem được toàn bộ tệp và tải tệp gốc; người dùng chỉ xem được các đoạn mà câu trả lời đã trích dẫn.
+
+Trong trang Chat, bấm Ctrl + F để tìm chữ trong cuộc trò chuyện đang mở và trong các cuộc trò chuyện khác của mình (gõ không dấu vẫn tìm được).
 
 Câu hỏi không khớp tài liệu nào thì hệ thống trả lời "không tìm thấy" ngay, không tốn lượt gọi AI.
 
