@@ -35,7 +35,13 @@ function QuotaRow({ quota: q }: { quota: ModelQuota }) {
         <p className="text-sm font-medium">
           {name}{" "}
           <span className="font-normal text-muted-foreground">
-            ({q.role === "primary" ? "mô hình chính" : "dự phòng khi mô hình chính hết hạn mức"})
+            (
+            {q.role === "primary"
+              ? "mô hình chính"
+              : q.role === "fallback"
+                ? "dự phòng khi mô hình chính hết hạn mức"
+                : "đặt tên cuộc trò chuyện"}
+            )
           </span>
         </p>
         <p className="text-sm tabular-nums">

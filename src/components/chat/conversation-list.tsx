@@ -55,7 +55,9 @@ export function ConversationList({ items, activeId, onSelect, onRename, onDelete
                 active ? "bg-accent text-accent-foreground" : "hover:bg-muted",
               )}
             >
-              <span className={cn("truncate text-sm", active && "font-medium")}>{c.title}</span>
+              <span className={cn("truncate text-sm", active && "font-medium")} title={c.title}>
+                {c.title}
+              </span>
               <span className="text-xs text-muted-foreground">{relativeTime(c.updated_at)}</span>
             </button>
             <DropdownMenu>

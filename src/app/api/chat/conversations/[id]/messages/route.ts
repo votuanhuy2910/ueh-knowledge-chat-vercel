@@ -3,6 +3,7 @@ import { ownConversation } from "@/server/chat"
 import { sql } from "@/server/db"
 import { HttpError, intParam, json, readJson, route, str } from "@/server/http"
 import { GenerationError, isNoAnswer, NO_ANSWER, streamAnswer, type History } from "@/server/rag/generator"
+import { fallbackTitle, generateTitle } from "@/server/rag/title"
 import { retrieve, tokenize, type Retrieved } from "@/server/rag/retriever"
 
 export const maxDuration = 60
@@ -65,12 +66,16 @@ export const POST = route<Ctx>(async (req, { params }) => {
     "INSERT INTO messages (conversation_id, role, content) VALUES ($1, 'user', $2) RETURNING id",
     [convId, question],
   )
+  // Câu hỏi đầu tiên: đặt tên tạm ngay, rồi nhờ AI đặt tên ngắn gọn song song với lúc trả lời
+  const isFirst = history.length === 0
+  const tempTitle = fallbackTitle(question)
   await sql(
     `UPDATE conversations SET updated_at = now(),
        title = CASE WHEN $3 THEN $2 ELSE title END
      WHERE id = $1`,
-    [convId, question.length > 80 ? `${question.slice(0, 80)}…` : question, history.length === 0],
+    [convId, tempTitle, isFirst],
   )
+  const titlePromise = isFirst ? generateTitle(question) : Promise.resolve(null)
 
   // Câu hỏi nối tiếp ("còn sinh viên năm nhất thì sao?") có thể không tự tìm ra tài liệu: khi đó mới ghép
   // với câu hỏi trước. Không ghép ngay từ đầu, kẻo câu hỏi sang chủ đề mới bị kéo về tài liệu cũ.
@@ -122,6 +127,13 @@ export const POST = route<Ctx>(async (req, { params }) => {
         }
       } catch (e) {
         console.error("[chat] Không lưu được câu trả lời", e)
+      }
+      try {
+        const title = await titlePromise
+        // Chỉ thay tên tạm: người dùng có thể đã tự đổi tên trong lúc chờ
+        if (title) await sql("UPDATE conversations SET title = $2 WHERE id = $1 AND title = $3", [convId, title, tempTitle])
+      } catch (e) {
+        console.error("[chat] Không lưu được tên cuộc trò chuyện", e)
       }
       controller.close()
     },

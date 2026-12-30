@@ -83,7 +83,7 @@ export interface ChatMessage {
 
 export interface ModelQuota {
   model: string
-  role: "primary" | "fallback"
+  role: "primary" | "fallback" | "title"
   tokens: { limit: number; used: number; remaining: number }
   requests: { limit: number; remaining: number } | null
   tokens_per_minute: number | null

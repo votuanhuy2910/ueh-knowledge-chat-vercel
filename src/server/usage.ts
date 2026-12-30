@@ -59,7 +59,8 @@ export async function recordUsage(r: UsageRecord): Promise<void> {
 }
 
 export async function usageSummary() {
-  const models = [env.groqModel, env.groqFallbackModel].filter((m, i, a) => m && a.indexOf(m) === i)
+  const answerModels = [env.groqModel, env.groqFallbackModel].filter((m, i, a) => m && a.indexOf(m) === i)
+  const models = [...answerModels, env.groqTitleModel].filter((m, i, a) => m && a.indexOf(m) === i)
   const [totals, snapshots, exhausted] = await Promise.all([
     sql<{ model: string; used: number; answers: number }>(
       `SELECT model, sum(prompt_tokens + completion_tokens)::float8 AS used,
@@ -83,8 +84,9 @@ export async function usageSummary() {
   ])
 
   // Trung bình token mỗi câu (gộp các mô hình) để ước tính còn trả lời được bao nhiêu câu
-  const answers = totals.reduce((s, t) => s + t.answers, 0)
-  const avg = answers ? totals.reduce((s, t) => s + t.used, 0) / answers : null
+  const answerTotals = totals.filter((t) => answerModels.includes(t.model))
+  const answers = answerTotals.reduce((s, t) => s + t.answers, 0)
+  const avg = answers ? answerTotals.reduce((s, t) => s + t.used, 0) / answers : null
 
   return {
     avg_tokens_per_answer: avg === null ? null : Math.round(avg),
@@ -100,10 +102,10 @@ export async function usageSummary() {
       const requests = snap
         ? { limit: snap.limit_requests, remaining: refilled ? snap.limit_requests : snap.remaining_requests }
         : null
-      const byTokens = avg === null ? null : Math.floor(remaining / avg)
+      const byTokens = avg === null || !answerModels.includes(model) ? null : Math.floor(remaining / avg)
       return {
         model,
-        role: i === 0 ? ("primary" as const) : ("fallback" as const),
+        role: !answerModels.includes(model) ? ("title" as const) : i === 0 ? ("primary" as const) : ("fallback" as const),
         tokens: { limit, used, remaining },
         requests,
         tokens_per_minute: snap?.limit_tokens_minute ?? null,

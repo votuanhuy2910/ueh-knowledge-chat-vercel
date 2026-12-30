@@ -51,7 +51,7 @@ function buildMessages(history: History, question: string, chunks: Retrieved[]) 
 }
 
 let client: Groq | null = null
-function groq(): Groq {
+export function groq(): Groq {
   if (!env.groqApiKey) throw new GenerationError("Máy chủ chưa cấu hình GROQ_API_KEY. Vui lòng báo quản trị viên.")
   client ??= new Groq({ apiKey: env.groqApiKey, baseURL: env.groqBaseUrl, maxRetries: 1, timeout: 50_000 })
   return client
