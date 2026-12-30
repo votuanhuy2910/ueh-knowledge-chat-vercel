@@ -46,7 +46,7 @@ export function UserMenu({ context }: { context: "chat" | "admin" }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" className="w-60">
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{user.from_hub ? "Đăng nhập từ Admin Hub" : user.email}</DropdownMenuLabel>
+            <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{user.from_hub ? "Tài khoản Admin Hub" : user.email}</DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           {user.role === "admin" && context === "chat" && (

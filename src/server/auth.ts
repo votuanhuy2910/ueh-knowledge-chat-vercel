@@ -15,7 +15,7 @@ export interface UserRow {
   created_at: Date
   password_hash: string
   hub_id: string | null
-  /** Giấy phép của Hub, chỉ có ở người đang gọi API bằng phiên mở từ Hub. Không lưu vào cơ sở dữ liệu. */
+  /** Giấy phép của Hub, chỉ có ở người đang gọi API bằng tài khoản Hub. Không lưu vào cơ sở dữ liệu. */
   grant?: string
 }
 
@@ -40,7 +40,7 @@ function secret(): Uint8Array {
   return new TextEncoder().encode(s)
 }
 
-/** `grant`: giấy phép của Hub, chỉ có ở phiên mở từ Hub. Phiên này dài hơn vì quyền được hỏi lại liên tục. */
+/** `grant`: giấy phép của Hub, chỉ có ở phiên của tài khoản Hub. Phiên này dài hơn vì quyền được hỏi lại liên tục. */
 export async function createToken(user: { id: number; role: string }, grant?: string) {
   return new SignJWT({ role: user.role, ...(grant && { hub: grant }) })
     .setProtectedHeader({ alg: "HS256" })
@@ -68,7 +68,7 @@ export async function requireUser(req: Request): Promise<UserRow> {
   if (!user || !user.is_active) throw new HttpError(401, "Tài khoản không tồn tại hoặc đã bị khóa.")
   if (user.hub_id) {
     const role = typeof grant === "string" ? await hubRole(grant) : null
-    if (!role) throw new HttpError(401, "Quyền mở từ Hub đã hết. Hãy đóng tab rồi mở lại từ Hub.")
+    if (!role) throw new HttpError(401, "Phiên đăng nhập đã hết hạn hoặc quyền của bạn ở Hub đã thay đổi. Hãy đăng nhập lại, hoặc mở lại từ Hub.")
     user.role = role
     user.grant = grant as string
   }

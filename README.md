@@ -139,7 +139,7 @@ Các biến tùy chỉnh khác (kích thước đoạn, số nguồn, ngưỡng 
 
 Mở trong Hub thì vào thẳng, không cần mật khẩu: quản trị của Hub là quản trị viên, người được giao ứng dụng là người dùng. Tài khoản Chat tương ứng tự tạo ở lần mở đầu tiên (ghi **Từ Admin Hub** ở trang Người dùng); vai trò và quyền quản lý ở Hub. Thu quyền ở Hub có hiệu lực sau khoảng 2 phút.
 
-Người vào thẳng website vẫn dùng tài khoản cấp ở trang **Người dùng** như cũ.
+Người vào thẳng website thì nhập tên đăng nhập và mật khẩu của Hub (phải được giao Knowledge Chat), hoặc email và mật khẩu cấp ở trang **Người dùng**. Tài khoản Hub dùng chung lịch sử trò chuyện dù vào từ Hub hay từ website. Riêng Chủ Hub chỉ vào bằng cách mở từ Hub.
 
 Quản trị viên sửa được họ tên và đặt lại mật khẩu của người dùng từ Hub ngay ở trang **Người dùng**; thay đổi lưu về Hub nên áp dụng cho mọi ứng dụng. Chỉ **Chủ Hub** (Quản trị cấp cao duy nhất, mở Chat từ Hub) quản lý được tài khoản quản trị và cấp quyền quản trị; các quản trị viên khác không thấy tài khoản Chủ Hub, và chỉ quản lý được người dùng. Quản trị viên mở từ Hub thì làm được ngay. Để quản trị viên dùng tài khoản riêng của website cũng làm được, đặt biến `HUB_ADMIN_KEY` giống nhau ở dự án này và dự án máy chủ của Hub (từ 32 ký tự, tạo như `JWT_SECRET`), rồi Redeploy cả hai.
 

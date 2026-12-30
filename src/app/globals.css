@@ -138,3 +138,6 @@
 /* Chữ tìm thấy bằng Ctrl + F trong trang Chat (components/chat/find-bar.tsx) */
 ::highlight(find) { background-color: #ffe08a; color: #1c2b2d; }
 ::highlight(find-current) { background-color: #f26f33; color: #1c2b2d; }
+
+/* Ẩn nút hiện mật khẩu có sẵn của Edge vì ô mật khẩu đã có nút riêng */
+input::-ms-reveal { display: none; }

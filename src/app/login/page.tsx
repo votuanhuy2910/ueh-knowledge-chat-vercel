@@ -13,7 +13,7 @@ import { useAuth } from "@/lib/auth"
 
 const FEATURES = [
   { icon: BookOpenCheck, title: "Trả lời từ tài liệu chính thức", text: "Câu trả lời chỉ dựa trên văn bản do nhà trường cung cấp." },
-  { icon: Quote, title: "Luôn kèm nguồn trích dẫn", text: "Bấm vào số nguồn để xem đúng đoạn văn bản gốc." },
+  { icon: Quote, title: "Luôn kèm nguồn trích dẫn", text: "Bấm vào tên tài liệu để xem đúng đoạn được trích dẫn." },
   { icon: ShieldCheck, title: "Dành riêng cho nội bộ", text: "Chỉ tài khoản được cấp mới truy cập được hệ thống." },
 ]
 
@@ -37,7 +37,7 @@ function LoginForm() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!email.trim() || !password) {
-      setError("Vui lòng nhập email và mật khẩu.")
+      setError("Vui lòng nhập tên đăng nhập (hoặc email) và mật khẩu.")
       return
     }
     setSubmitting(true)
@@ -92,17 +92,18 @@ function LoginForm() {
         <div className="w-full max-w-sm">
           <BrandName className="mb-10 lg:hidden" />
           <h2 className="font-heading text-2xl font-semibold tracking-tight">Đăng nhập</h2>
-          <p className="mt-1.5 text-sm text-muted-foreground">Dùng tài khoản do quản trị viên cấp.</p>
+          <p className="mt-1.5 text-sm text-muted-foreground">Dùng tài khoản UEH Admin Hub hoặc email do quản trị viên cấp.</p>
 
           <form onSubmit={onSubmit} className="mt-8 grid gap-5" noValidate>
             <div className="grid gap-1.5">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Tên đăng nhập hoặc email</Label>
               <Input
                 id="email"
-                type="email"
-                inputMode="email"
+                type="text"
                 autoComplete="username"
-                placeholder="ten@ueh.edu.vn"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 className="h-11 bg-card text-base sm:text-sm"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}

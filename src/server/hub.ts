@@ -2,7 +2,7 @@
  * Đăng nhập từ UEH Admin Hub. Tài khoản và quyền nằm ở máy chủ của Hub (admin-hub/sync):
  * Hub gửi vé dùng một lần tới /api/hub-login, ta đổi vé lấy thông tin người dùng và giấy phép,
  * rồi định kỳ hỏi lại giấy phép để biết người đó còn quyền hay không.
- * Người vào thẳng website vẫn dùng tài khoản riêng của Knowledge Chat như trước.
+ * Người vào thẳng website thì nhập tài khoản Hub (tên đăng nhập) hoặc tài khoản riêng của Knowledge Chat (email).
  */
 import type { UserRow } from "./auth"
 import { transaction } from "./db"
@@ -37,6 +37,36 @@ async function ask<T extends HubAccess>(body: { ticket: string } | { grant: stri
 }
 
 export const redeemTicket = (ticket: string) => ask<HubAccess & { grant: string }>({ ticket })
+
+const LOGIN_ERRORS: Record<string, [number, string]> = {
+  login: [401, "Tên đăng nhập, email hoặc mật khẩu không đúng."],
+  locked: [429, "Nhập sai quá nhiều lần. Hãy thử lại sau 5 phút."],
+  inactive: [403, "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên."],
+  forbidden: [403, "Tài khoản của bạn chưa được giao Knowledge Chat ở Hub. Vui lòng liên hệ quản trị viên."],
+}
+
+/** Người dùng nhập tài khoản Hub ngay trên website: Hub kiểm tra mật khẩu rồi cấp giấy phép như khi mở từ Hub. */
+export async function hubLogin(username: string, password: string): Promise<HubAccess & { grant: string }> {
+  let res: Response | undefined
+  let data: ((HubAccess & { grant: string }) & { error?: string }) | null = null
+  try {
+    res = await fetch(`${HUB_URL}/api/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password, app: HUB_APP }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    })
+    data = await res.json()
+  } catch (e) {
+    console.error("[hub] login", res?.status, e)
+  }
+  if (res?.ok && data?.grant) return data
+  const known = data?.error ? LOGIN_ERRORS[data.error] : undefined
+  if (known) throw new HttpError(...known)
+  if (res) console.error("[hub] login", res.status, data?.error)
+  throw new HttpError(502, "Không kết nối được máy chủ của Hub. Vui lòng thử lại sau.")
+}
 
 // Nhớ kết quả 2 phút để không hỏi Hub ở mỗi yêu cầu
 const seen = new Map<string, { role: UserRow["role"] | null; until: number }>()
@@ -92,7 +122,7 @@ export async function editHubUser(admin: UserRow, id: string, change: { name?: s
   throw new HttpError(502, "Chưa lưu được vào máy chủ của Hub. Vui lòng thử lại sau.")
 }
 
-/** Tài khoản Chat gắn với một người của Hub, tự tạo ở lần mở đầu tiên. Không có mật khẩu nên không đăng nhập trên web được. */
+/** Tài khoản Chat gắn với một người của Hub, tự tạo ở lần vào đầu tiên. Không lưu mật khẩu ở đây: Hub giữ và kiểm tra. */
 export async function hubUser({ user, level }: HubAccess): Promise<UserRow> {
   const email = `${user.username}@hub`
   return transaction(async (q) => {
