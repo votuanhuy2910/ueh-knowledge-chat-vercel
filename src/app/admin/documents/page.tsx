@@ -178,7 +178,7 @@ export default function DocumentsPage() {
     <>
       <PageHeader title="Tài liệu" description="Tài liệu ở trạng thái “Sẵn sàng” sẽ được dùng để trả lời câu hỏi." />
 
-      <div className="grid gap-6 xl:grid-cols-[360px_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
         <div>
           <UploadPanel categories={categories} onUploaded={(newDocs) => setDocs((ds) => [...newDocs, ...(ds ?? [])])} />
         </div>
@@ -364,7 +364,7 @@ export default function DocumentsPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Xóa tài liệu?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogDescription className="wrap-anywhere">
               “{deleting?.title}” sẽ bị xóa khỏi hệ thống và không còn được dùng để trả lời câu hỏi. Không thể hoàn tác.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -381,7 +381,7 @@ export default function DocumentsPage() {
       <Sheet open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
         <SheetContent className="w-full gap-0 sm:max-w-2xl">
           <SheetHeader className="border-b pr-12">
-            <SheetTitle className="font-heading">{viewing?.title}</SheetTitle>
+            <SheetTitle className="font-heading wrap-anywhere">{viewing?.title}</SheetTitle>
             <SheetDescription>
               {chunks ? `${formatNumber(chunks.length)} đoạn văn bản đã được trích xuất và lập chỉ mục` : "Đang tải…"}
             </SheetDescription>
