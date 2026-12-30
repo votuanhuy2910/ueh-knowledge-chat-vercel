@@ -1,4 +1,4 @@
-import { requireUser } from "@/server/auth"
+import { requireAdmin } from "@/server/auth"
 import { getDocument } from "@/server/documents"
 import { HttpError, intParam, route } from "@/server/http"
 import { openFile } from "@/server/storage"
@@ -11,9 +11,9 @@ const TYPES: Record<string, string> = {
   ".md": "text/markdown; charset=utf-8",
 }
 
-/** Người dùng đã đăng nhập được tải tệp gốc (để mở nguồn trích dẫn). */
+/** Chỉ quản trị viên (gồm Chủ Hub) tải được tệp gốc. Người dùng chỉ thấy tên tài liệu dưới câu trả lời. */
 export const GET = route<{ params: Promise<{ id: string }> }>(async (req, { params }) => {
-  await requireUser(req)
+  await requireAdmin(req)
   const doc = await getDocument(intParam((await params).id))
   const file = await openFile(doc.storage_key)
   if (!file) throw new HttpError(404, "Tệp gốc không còn trên máy chủ.")

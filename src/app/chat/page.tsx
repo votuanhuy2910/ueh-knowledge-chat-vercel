@@ -278,7 +278,7 @@ function ChatApp() {
         </header>
 
         <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-3xl px-4 py-6 md:px-6">
+          <div className="mx-auto w-full max-w-[60rem] px-4 py-6 md:px-6">
             {loadingMessages ? (
               <div className="space-y-6" aria-busy="true" aria-label="Đang tải tin nhắn">
                 <Skeleton className="ml-auto h-10 w-1/2 rounded-2xl" />
@@ -339,7 +339,7 @@ function ChatApp() {
         </div>
 
         <div className="shrink-0 bg-gradient-to-t from-background via-background to-background/0 px-4 pt-2 pb-4 md:px-6">
-          <div className="mx-auto w-full max-w-3xl">
+          <div className="mx-auto w-full max-w-[60rem]">
             <Composer ref={composer} busy={busy} onSend={(q) => send(q)} onStop={() => abortRef.current?.abort()} />
             <p className="mt-2 text-center text-xs text-muted-foreground">
               AI có thể nhầm lẫn. Hãy kiểm tra nguồn trích dẫn với các thông tin quan trọng.

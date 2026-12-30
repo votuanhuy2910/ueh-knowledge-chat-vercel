@@ -52,8 +52,9 @@ export function MessageItem({ message, onRetry }: Props) {
   }
 
   async function copy() {
+    const plain = text.replace(/\s*<br\s*\/?>\s*/gi, " ")
     const list = documents.map((s) => `- ${s.title}${s.filename ? ` (${s.filename})` : ""}`).join("\n")
-    await navigator.clipboard.writeText(list ? `${text}\n\nTài liệu trích dẫn:\n${list}` : text)
+    await navigator.clipboard.writeText(list ? `${plain}\n\nTài liệu trích dẫn:\n${list}` : plain)
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
   }
