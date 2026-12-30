@@ -8,6 +8,7 @@
 import { sql, toVector, transaction } from "../db"
 import { embeddingsEnabled, env } from "../env"
 import { readFile } from "../storage"
+import { geminiExhaustedUntil } from "../usage"
 import { chunkSections } from "./chunker"
 import { embed, EmbedRateLimited } from "./embed"
 import { parseDocument } from "./parser"
@@ -21,6 +22,8 @@ interface DocRow {
 }
 
 const LEASE_SECONDS = 90
+// Hết lượt ngày vẫn thử lại mỗi 15 phút, phòng khi quản trị viên đổi khóa hoặc nâng gói trước giờ reset
+const DAILY_RETRY_SECONDS = 900
 
 async function claimNext(): Promise<DocRow | null> {
   const rows = await sql<DocRow>(
@@ -102,6 +105,8 @@ export interface ProcessResult {
   pending: number
   /** Gemini yêu cầu chờ (giây) trước khi tiếp tục, nếu có */
   waitSeconds: number | null
+  /** Gemini đã hết lượt trong ngày: thời điểm có lượt lại */
+  dailyUntil: string | null
 }
 
 export async function processPending(budgetMs = 45_000): Promise<ProcessResult> {
@@ -128,7 +133,7 @@ export async function processPending(budgetMs = 45_000): Promise<ProcessResult> 
         waitSeconds = e.retryAfterSec
         await sql("UPDATE documents SET lease_until = now() + make_interval(secs => $2) WHERE id = $1", [
           doc.id,
-          e.retryAfterSec,
+          e.dailyUntil ? 0 : e.retryAfterSec,
         ])
         break
       }
@@ -142,5 +147,8 @@ export async function processPending(budgetMs = 45_000): Promise<ProcessResult> 
   }
 
   const [{ n }] = await sql<{ n: number }>("SELECT count(*)::int AS n FROM documents WHERE status = 'processing'")
-  return { pending: n, waitSeconds }
+  // Đọc từ CSDL vì lượt chạy khác (ví dụ ngay lúc tải lên) có thể là nơi gặp giới hạn
+  const daily = n && embeddingsEnabled() ? await geminiExhaustedUntil() : null
+  if (daily) waitSeconds = Math.min(DAILY_RETRY_SECONDS, Math.ceil((daily.getTime() - Date.now()) / 1000) + 30)
+  return { pending: n, waitSeconds, dailyUntil: daily?.toISOString() ?? null }
 }

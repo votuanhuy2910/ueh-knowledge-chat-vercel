@@ -1,9 +1,18 @@
 /** Tạo embedding bằng Gemini API (gói miễn phí của Google AI Studio). */
 import { env } from "../env"
+import { geminiDay, recordUsage } from "../usage"
 
 export class EmbedRateLimited extends Error {
-  constructor(public retryAfterSec: number) {
-    super(`Gemini đang giới hạn tốc độ, thử lại sau ${retryAfterSec} giây.`)
+  constructor(
+    public retryAfterSec: number,
+    /** Hết lượt của cả NGÀY: thời điểm có lượt lại. Không có khi chỉ là giới hạn mỗi phút */
+    public dailyUntil: Date | null = null,
+  ) {
+    super(
+      dailyUntil
+        ? `Gemini đã hết lượt trong ngày, dùng lại được từ ${dailyUntil.toISOString()}.`
+        : `Gemini đang giới hạn tốc độ, thử lại sau ${retryAfterSec} giây.`,
+    )
   }
 }
 
@@ -53,6 +62,12 @@ export async function embed(items: EmbedItem[]): Promise<number[][]> {
   })
   if (res.status === 429) {
     const body = await res.text()
+    // Google ghi loại hạn mức trong quotaId, ví dụ "EmbedContentRequestsPerDayPerProjectPerModel-FreeTier"
+    if (/per\s?day/i.test(body)) {
+      const { reset } = geminiDay()
+      await recordUsage({ model: env.embedModel, promptTokens: 0, completionTokens: 0, requests: 0, exhaustedUntil: reset })
+      throw new EmbedRateLimited(Math.ceil((reset.getTime() - Date.now()) / 1000), reset)
+    }
     throw new EmbedRateLimited(retryDelay(body, res.headers.get("retry-after")))
   }
   if (!res.ok) {
@@ -60,6 +75,7 @@ export async function embed(items: EmbedItem[]): Promise<number[][]> {
     console.error("[gemini] Lỗi embedding", res.status, body.slice(0, 1000))
     throw new Error(explainGeminiError(res.status, body))
   }
+  await recordUsage({ model: env.embedModel, promptTokens: 0, completionTokens: 0, requests: items.length })
   const data = (await res.json()) as { embeddings?: { values: number[] }[] }
   if (!data.embeddings || data.embeddings.length !== items.length) throw new Error("Gemini trả về embedding không đầy đủ.")
   return data.embeddings.map((e) => normalize(e.values))
@@ -117,7 +133,7 @@ export async function checkGemini(): Promise<string | null> {
     await embedQuery("kiểm tra")
     return null
   } catch (e) {
-    if (e instanceof EmbedRateLimited) return null // khóa đúng, chỉ đang bị giới hạn tốc độ
+    if (e instanceof EmbedRateLimited) return null // khóa đúng, chỉ đang hết lượt (thẻ hạn mức sẽ báo)
     return (e as Error).message
   }
 }

@@ -76,14 +76,14 @@ export default function AdminOverview() {
       <SetupNotice />
 
       {!stats ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 2xl:gap-6" aria-busy="true">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-[118px] rounded-xl" />
           ))}
         </div>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 2xl:gap-6">
             <StatTile
               icon={FileText}
               label="Tài liệu sẵn sàng"

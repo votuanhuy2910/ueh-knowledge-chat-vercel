@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronRight, FileText, FolderInput, FolderOpen, FolderPlus, Loader2, Search, Trash2, X } from "lucide-react"
+import { AlertTriangle, ChevronRight, FileText, FolderInput, FolderOpen, FolderPlus, Loader2, Search, Trash2, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
@@ -30,7 +30,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { api, downloadDocument } from "@/lib/api"
-import { formatNumber, pageLabel } from "@/lib/format"
+import { formatNumber, pageLabel, resetTime } from "@/lib/format"
 import type { ChunkItem, DocStatus, DocumentItem, FolderItem } from "@/lib/types"
 
 type Filter = "all" | DocStatus
@@ -97,6 +97,7 @@ export default function DocumentsPage() {
   // xử lý tiếp từng lượt (mỗi lượt tối đa ~45 giây) rồi cập nhật danh sách.
   const hasProcessing = docs?.some((d) => d.status === "processing")
   const [waitNote, setWaitNote] = useState<string | null>(null)
+  const [dailyUntil, setDailyUntil] = useState<string | null>(null)
   useEffect(() => {
     if (!hasProcessing) return
     let stopped = false
@@ -104,7 +105,7 @@ export default function DocumentsPage() {
     ;(async () => {
       while (!stopped) {
         try {
-          const res = await api<{ pending: number; waitSeconds: number | null }>("/api/admin/documents/process", {
+          const res = await api<{ pending: number; waitSeconds: number | null; dailyUntil: string | null }>("/api/admin/documents/process", {
             method: "POST",
           })
           if (stopped) return
@@ -115,7 +116,11 @@ export default function DocumentsPage() {
             setWaitNote(null)
             return
           }
-          if (res.waitSeconds) {
+          setDailyUntil(res.dailyUntil)
+          if (res.dailyUntil) {
+            setWaitNote(null)
+            await sleep((res.waitSeconds ?? 900) * 1000)
+          } else if (res.waitSeconds) {
             setWaitNote(`Dịch vụ embedding miễn phí đang giới hạn tốc độ, tự tiếp tục sau khoảng ${res.waitSeconds} giây.`)
             await sleep(res.waitSeconds * 1000)
           } else {
@@ -124,6 +129,7 @@ export default function DocumentsPage() {
           }
         } catch (e) {
           if (stopped) return
+          setDailyUntil(null)
           setWaitNote((e as Error).message)
           await sleep(10_000)
         }
@@ -366,7 +372,18 @@ export default function DocumentsPage() {
               </Button>
             </div>
 
-            {hasProcessing && (
+            {hasProcessing && dailyUntil && (
+              <div role="status" className="flex items-start gap-2.5 border-b border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+                <p>
+                  <span className="font-medium">Đã hết lượt Gemini hôm nay, dùng lại được từ khoảng {resetTime(dailyUntil)}.</span>{" "}
+                  <span className="text-muted-foreground">
+                    Các tài liệu “Đang xử lý” không bị mất. Hãy mở lại trang này sau giờ đó để hệ thống làm tiếp phần còn lại.
+                  </span>
+                </p>
+              </div>
+            )}
+            {hasProcessing && !dailyUntil && (
               <div role="status" aria-live="polite" className="flex items-start gap-2.5 border-b bg-accent/60 px-4 py-3 text-sm">
                 <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
                 <p>

@@ -45,6 +45,8 @@ export const env = {
   embedModel: process.env.GEMINI_EMBED_MODEL || "gemini-embedding-2",
   embedDim: num("EMBED_DIM", 768),
   embedBatch: num("EMBED_BATCH", 20),
+  // Hạn mức lượt gọi mỗi ngày của Gemini (không có API trả số này); chỉ để hiển thị ở trang quản trị
+  geminiRequestsPerDay: num("GEMINI_REQUESTS_PER_DAY", 1000),
 
   // Tìm kiếm
   chunkSize: num("CHUNK_SIZE", 1200),

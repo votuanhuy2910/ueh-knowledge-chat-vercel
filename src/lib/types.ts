@@ -102,7 +102,19 @@ export interface ModelQuota {
   last_used_at: string | null
 }
 
+export interface EmbeddingQuota {
+  model: string
+  limit: number
+  used: number
+  remaining: number
+  reset_at: string
+  exhausted_until: string | null
+  last_used_at: string | null
+}
+
 export interface AiUsage {
+  /** null khi chưa có khóa Gemini */
+  embedding: EmbeddingQuota | null
   avg_tokens_per_answer: number | null
   models: ModelQuota[]
 }

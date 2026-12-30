@@ -81,7 +81,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </Button>
             <BrandName />
           </header>
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
+          <main className="mx-auto w-full max-w-[100rem] flex-1 px-4 py-6 md:px-8 md:py-8 2xl:px-12 2xl:py-10">{children}</main>
         </div>
       </div>
     </RequireAuth>

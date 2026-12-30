@@ -159,6 +159,8 @@ CREATE TABLE IF NOT EXISTS ai_usage (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS ai_usage_created_idx ON ai_usage(created_at);
+-- Số lượt gọi tính vào hạn mức ngày: Gemini tính mỗi đoạn trong một lô là một lượt
+ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS requests INT NOT NULL DEFAULT 1;
 `
 
 async function init(): Promise<Driver> {

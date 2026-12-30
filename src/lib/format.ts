@@ -10,6 +10,22 @@ const numberFmt = new Intl.NumberFormat("vi-VN")
 
 export const formatDate = (iso: string) => dateFmt.format(new Date(iso))
 export const formatDateTime = (iso: string) => dateTimeFmt.format(new Date(iso))
+const VN = { timeZone: "Asia/Ho_Chi_Minh" } as const
+const vnTimeFmt = new Intl.DateTimeFormat("vi-VN", { ...VN, hour: "2-digit", minute: "2-digit" })
+const vnDayFmt = new Intl.DateTimeFormat("vi-VN", { ...VN, day: "2-digit", month: "2-digit" })
+
+/** "15:00 hôm nay", "15:00 ngày mai", "15:00 ngày 02/01". Luôn theo giờ Việt Nam vì cả máy chủ (UTC) cũng dùng. */
+export function resetTime(at: string | Date): string {
+  const t = new Date(at)
+  const day = vnDayFmt.format(t)
+  const label =
+    day === vnDayFmt.format(Date.now())
+      ? "hôm nay"
+      : day === vnDayFmt.format(Date.now() + 86400_000)
+        ? "ngày mai"
+        : `ngày ${day}`
+  return `${vnTimeFmt.format(t)} ${label}`
+}
 export const formatNumber = (n: number) => numberFmt.format(n)
 
 export function formatBytes(bytes: number): string {

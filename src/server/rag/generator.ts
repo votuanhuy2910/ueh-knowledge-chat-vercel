@@ -1,6 +1,8 @@
 /** Sinh câu trả lời bằng Groq dựa trên các đoạn tài liệu tìm được, trả về từng phần (streaming). */
 import Groq from "groq-sdk"
 
+import { resetTime } from "@/lib/format"
+
 import { env } from "../env"
 import { parseDuration, recordUsage } from "../usage"
 import type { Retrieved } from "./retriever"
@@ -51,10 +53,24 @@ function buildMessages(history: History, question: string, chunks: Retrieved[]) 
   ]
 }
 
+const MAX_RETRY_WAIT_SEC = 8
+
+/**
+ * Hết hạn mức ngày thì Groq báo thử lại sau hàng giờ, và thư viện sẽ ngồi chờ đúng chừng đó. Chờ lâu thì báo
+ * thư viện đừng thử lại, để chuyển ngay sang mô hình dự phòng hoặc báo cho người dùng.
+ */
+const fetchNoLongWait: typeof fetch = async (input, init) => {
+  const res = await fetch(input, init)
+  if (res.status !== 429 || !(Number(res.headers.get("retry-after")) > MAX_RETRY_WAIT_SEC)) return res
+  const headers = new Headers(res.headers)
+  headers.set("x-should-retry", "false")
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers })
+}
+
 let client: Groq | null = null
 export function groq(): Groq {
   if (!env.groqApiKey) throw new GenerationError("Máy chủ chưa cấu hình GROQ_API_KEY. Vui lòng báo quản trị viên.")
-  client ??= new Groq({ apiKey: env.groqApiKey, baseURL: env.groqBaseUrl, maxRetries: 1, timeout: 50_000 })
+  client ??= new Groq({ apiKey: env.groqApiKey, baseURL: env.groqBaseUrl, maxRetries: 1, timeout: 50_000, fetch: fetchNoLongWait })
   return client
 }
 
@@ -100,24 +116,22 @@ async function* streamModel(model: string, messages: ReturnType<typeof buildMess
 // Tiếng Việt với gpt-oss: khoảng 3 ký tự mỗi token
 const estimateTokens = (chars: number) => Math.ceil(chars / 3)
 
-/** Ghi lại khi Groq báo hết hạn mức NGÀY (hết hạn mức phút thì vài giây sau dùng lại được, không cần ghi). */
-async function recordDailyLimit(model: string, e: unknown) {
-  if (!(e instanceof Groq.RateLimitError) || !/per day|\b[TR]PD\b/i.test(e.message)) return
+/** Ghi lại khi Groq báo hết hạn mức NGÀY (hết hạn mức phút thì vài giây sau dùng lại được, không cần ghi). Trả về thời điểm dùng lại được. */
+async function recordDailyLimit(model: string, e: unknown): Promise<Date | null> {
+  if (!(e instanceof Groq.RateLimitError) || !/per day|\b[TR]PD\b/i.test(e.message)) return null
   const seconds = Number(e.headers?.get("retry-after"))
   const wait = seconds > 0 ? seconds * 1000 : parseDuration(/try again in ([\dhms.]+)/i.exec(e.message)?.[1])
-  await recordUsage({
-    model,
-    promptTokens: 0,
-    completionTokens: 0,
-    headers: e.headers,
-    exhaustedUntil: new Date(Date.now() + (wait ?? 3600_000)),
-  })
+  const exhaustedUntil = new Date(Date.now() + (wait ?? 3600_000))
+  await recordUsage({ model, promptTokens: 0, completionTokens: 0, headers: e.headers, exhaustedUntil })
+  return exhaustedUntil
 }
 
 /** Trả về từng mẩu văn bản. Ném GenerationError với thông báo tiếng Việt khi có lỗi. */
 export async function* streamAnswer(history: History, question: string, chunks: Retrieved[]): AsyncGenerator<string> {
   const messages = buildMessages(history, question, chunks)
   const models = [env.groqModel, env.groqFallbackModel].filter((m, i, a) => m && a.indexOf(m) === i)
+  // Thời điểm từng mô hình có hạn mức ngày trở lại; null nếu chỉ vướng giới hạn mỗi phút
+  const resets: (Date | null)[] = []
   for (let i = 0; i < models.length; i++) {
     let started = false
     try {
@@ -127,11 +141,18 @@ export async function* streamAnswer(history: History, question: string, chunks: 
       }
       return
     } catch (e) {
-      await recordDailyLimit(models[i], e)
+      resets.push(await recordDailyLimit(models[i], e))
       const canFallback = !started && i < models.length - 1
       if (e instanceof Groq.RateLimitError && canFallback) {
         console.warn(`[groq] ${models[i]} hết hạn mức, chuyển sang ${models[i + 1]}`)
         continue
+      }
+      const daily = resets.filter((r) => r !== null)
+      if (e instanceof Groq.RateLimitError && daily.length === models.length) {
+        const first = new Date(Math.min(...daily.map((r) => r.getTime())))
+        throw new GenerationError(
+          `Hệ thống đã dùng hết lượt trả lời miễn phí trong ngày. Bạn có thể hỏi lại từ khoảng ${resetTime(first)}.`,
+        )
       }
       throw toGenerationError(e)
     }
@@ -142,7 +163,7 @@ function toGenerationError(e: unknown): Error {
   if (e instanceof GenerationError) return e
   if (e instanceof Groq.AuthenticationError) return new GenerationError("Khóa GROQ_API_KEY không đúng. Vui lòng báo quản trị viên.")
   if (e instanceof Groq.RateLimitError) {
-    return new GenerationError("Hệ thống đã dùng hết hạn mức miễn phí của dịch vụ AI trong lúc này. Vui lòng thử lại sau ít phút.")
+    return new GenerationError("Dịch vụ AI miễn phí đang chạm giới hạn mỗi phút. Vui lòng thử lại sau khoảng một phút.")
   }
   if (e instanceof Groq.APIConnectionError) return new GenerationError("Không kết nối được tới dịch vụ AI. Vui lòng thử lại.")
   if (e instanceof Groq.APIError) {
