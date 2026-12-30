@@ -27,8 +27,16 @@ export interface DocumentItem {
   chunk_count: number
   /** Địa chỉ trang web nếu thêm từ link; null nếu là tệp tải lên */
   source_url: string | null
+  /** null là để ở ngoài thư mục */
+  folder_id: number | null
   created_at: string
   updated_at: string
+}
+
+export interface FolderItem {
+  id: number
+  name: string
+  created_at: string
 }
 
 export interface ChunkItem {

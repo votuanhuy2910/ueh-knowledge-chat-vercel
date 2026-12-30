@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
 import { CategoryInput } from "@/components/admin/category-input"
+import { type FolderChoice, FolderSelect } from "@/components/admin/folder-select"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -29,12 +30,13 @@ const readLinks = (text: string) => [
 
 interface Props {
   categories: string[]
+  folder: FolderChoice
   onAdded: (docs: DocumentItem[]) => void
   /** Gọi khi đã đi hết các link, để tải lại danh sách */
   onFinished: () => void
 }
 
-export function LinkPanel({ categories, onAdded, onFinished }: Props) {
+export function LinkPanel({ categories, folder, onAdded, onFinished }: Props) {
   const [text, setText] = useState("")
   const [category, setCategory] = useState("")
   const [items, setItems] = useState<Item[]>([])
@@ -67,7 +69,7 @@ export function LinkPanel({ categories, onAdded, onFinished }: Props) {
       try {
         const doc = await api<DocumentItem>("/api/admin/documents/links", {
           method: "POST",
-          json: { url, category: category.trim() || null },
+          json: { url, category: category.trim() || null, folder_id: folder.value },
         })
         added++
         patch(url, { state: "done", title: doc.title })
@@ -113,6 +115,8 @@ export function LinkPanel({ categories, onAdded, onFinished }: Props) {
               : "Chỉ nhận trang công khai."}
         </p>
       </div>
+
+      <FolderSelect id="link-folder" choice={folder} disabled={busy} />
 
       <div className="grid gap-1.5">
         <Label htmlFor="link-category">Danh mục (không bắt buộc)</Label>

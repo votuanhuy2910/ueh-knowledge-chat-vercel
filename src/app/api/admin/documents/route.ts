@@ -5,6 +5,7 @@ import { requireAdmin } from "@/server/auth"
 import { sql } from "@/server/db"
 import { DOC_COLUMNS, type DocumentOut } from "@/server/documents"
 import { ALLOWED_EXTENSIONS, env } from "@/server/env"
+import { readFolderId } from "@/server/folders"
 import { HttpError, json, readJson, route } from "@/server/http"
 import { processPending } from "@/server/rag/ingest"
 import { storageMode } from "@/server/storage"
@@ -46,6 +47,7 @@ export const POST = route(async (req) => {
   const files = Array.isArray(body.files) ? (body.files as UploadedFile[]) : []
   if (!files.length || files.length > 20) throw new HttpError(400, "Danh sách tệp không hợp lệ (tối đa 20 tệp mỗi lần).")
   const category = typeof body.category === "string" && body.category.trim() ? body.category.trim().slice(0, 200) : null
+  const folderId = await readFolderId(body)
   const mode = storageMode()
 
   const created: DocumentOut[] = []
@@ -68,9 +70,9 @@ export const POST = route(async (req) => {
     }
     if (size > env.maxUploadMb * 1024 * 1024) throw new HttpError(413, `Tệp “${filename}” vượt quá ${env.maxUploadMb} MB.`)
     const [doc] = await sql<DocumentOut>(
-      `INSERT INTO documents (title, filename, storage_key, size_bytes, category, uploaded_by)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${DOC_COLUMNS}`,
-      [filename.replace(/\.[^.]+$/, ""), filename, f.key, size, category, user.id],
+      `INSERT INTO documents (title, filename, storage_key, size_bytes, category, uploaded_by, folder_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${DOC_COLUMNS}`,
+      [filename.replace(/\.[^.]+$/, ""), filename, f.key, size, category, user.id, folderId],
     )
     created.push(doc)
   }

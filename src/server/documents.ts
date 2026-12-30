@@ -2,7 +2,7 @@ import { HttpError } from "./http"
 import { sql } from "./db"
 
 export const DOC_COLUMNS =
-  "id, title, filename, size_bytes::float8 AS size_bytes, category, status, error, page_count, chunk_count, source_url, created_at, updated_at"
+  "id, title, filename, size_bytes::float8 AS size_bytes, category, status, error, page_count, chunk_count, source_url, folder_id, created_at, updated_at"
 
 export interface DocumentOut {
   id: number
@@ -16,6 +16,8 @@ export interface DocumentOut {
   chunk_count: number
   /** Địa chỉ trang web nếu thêm từ link */
   source_url: string | null
+  /** Thư mục ở trang quản trị; null là để ở ngoài */
+  folder_id: number | null
   created_at: Date
   updated_at: Date
 }
@@ -32,6 +34,6 @@ export async function getDocument(id: number): Promise<StoredDocument> {
 }
 
 export function publicDoc<T extends DocumentOut>(d: T): DocumentOut {
-  const { id, title, filename, size_bytes, category, status, error, page_count, chunk_count, source_url, created_at, updated_at } = d
-  return { id, title, filename, size_bytes, category, status, error, page_count, chunk_count, source_url, created_at, updated_at }
+  const { id, title, filename, size_bytes, category, status, error, page_count, chunk_count, source_url, folder_id, created_at, updated_at } = d
+  return { id, title, filename, size_bytes, category, status, error, page_count, chunk_count, source_url, folder_id, created_at, updated_at }
 }

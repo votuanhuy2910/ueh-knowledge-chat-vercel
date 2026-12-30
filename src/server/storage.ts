@@ -93,3 +93,9 @@ export async function deleteFile(key: string) {
     console.warn("[storage] Không xóa được tệp", key, e)
   }
 }
+
+/** Xóa nhiều tệp; tệp nào không xóa được thì bỏ qua (đã ghi log). */
+export async function deleteFiles(keys: string[]) {
+  const BATCH = 20
+  for (let i = 0; i < keys.length; i += BATCH) await Promise.all(keys.slice(i, i + BATCH).map(deleteFile))
+}

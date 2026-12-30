@@ -101,6 +101,16 @@ ALTER TABLE documents ADD COLUMN IF NOT EXISTS source_url TEXT;
 ALTER TABLE documents ADD COLUMN IF NOT EXISTS source_hash TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS documents_source_url_idx ON documents(source_url);
 
+-- Thư mục chỉ để sắp xếp ở trang Tài liệu, không ảnh hưởng tìm kiếm; folder_id NULL là để ở ngoài
+CREATE TABLE IF NOT EXISTS folders (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS folders_name_idx ON folders(lower(name));
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS folder_id INT REFERENCES folders(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS documents_folder_idx ON documents(folder_id);
+
 CREATE TABLE IF NOT EXISTS chunks (
   id SERIAL PRIMARY KEY,
   document_id INT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,

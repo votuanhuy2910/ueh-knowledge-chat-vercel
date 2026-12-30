@@ -10,12 +10,12 @@ const MAP: Record<DocStatus, { label: string; icon: React.ElementType; className
 }
 
 /** Trạng thái luôn có biểu tượng + chữ, không chỉ dựa vào màu. */
-export function StatusBadge({ status }: { status: DocStatus }) {
+export function StatusBadge({ status, label: text }: { status: DocStatus; label?: string }) {
   const { label, icon: Icon, className } = MAP[status]
   return (
     <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap", className)}>
       <Icon className={cn("size-3.5", status === "processing" && "animate-spin")} aria-hidden="true" />
-      {label}
+      {text ?? label}
     </span>
   )
 }

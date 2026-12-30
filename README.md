@@ -92,6 +92,7 @@ Bảng dữ liệu và tài khoản quản trị được **tạo tự động �
 - Đăng nhập bằng `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Trang **Tổng quan** sẽ báo nếu còn thiếu khóa hoặc chưa kết nối Blob.
 - Vào **Tài liệu** và tải tài liệu lên. **Giữ trang mở cho tới khi các tài liệu chuyển sang "Sẵn sàng".** Trên Vercel không có tiến trình chạy nền, nên trang này điều khiển việc xử lý. Nếu lỡ đóng trang, lần mở sau hệ thống làm tiếp phần còn lại.
 - Tab **Thêm từ link** ở trang Tài liệu nhận link trang web hoặc link tệp PDF/Word/PowerPoint, mỗi dòng một link. Mặc định chỉ nhận `ueh.edu.vn` và các tên miền con; muốn thêm tên miền khác thì đặt biến `LINK_DOMAINS` (ví dụ `ueh.edu.vn,moet.gov.vn`). Trang web thay đổi thì mở menu **⋯** của tài liệu, chọn **Cập nhật từ link**; nội dung không đổi thì không tốn lượt Gemini.
+- Tài liệu cùng nhóm có thể gom vào **thư mục**: chọn ở ô **Lưu vào thư mục** khi tải lên, hoặc đánh dấu các tài liệu có sẵn rồi bấm **Chuyển thư mục**. Thư mục chỉ để sắp xếp, câu trả lời vẫn tìm trong mọi tài liệu.
 - Đổi mật khẩu quản trị trong menu tài khoản, rồi tạo tài khoản cho người dùng ở trang **Người dùng**. Tạo thêm quản trị viên thì mở Chat từ Hub bằng Chủ Hub.
 
 Từ đó về sau, mỗi lần `git push` lên nhánh `main`, Vercel tự deploy lại.

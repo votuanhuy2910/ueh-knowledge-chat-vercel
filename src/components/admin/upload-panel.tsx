@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import "./upload-panel.css"
 
 import { CategoryInput } from "@/components/admin/category-input"
+import { type FolderChoice, FolderSelect } from "@/components/admin/folder-select"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { api, authHeaders, uploadWithProgress } from "@/lib/api"
@@ -17,6 +18,8 @@ import { cn } from "@/lib/utils"
 
 const ACCEPT = [".pdf", ".docx", ".pptx", ".txt", ".md"]
 const MAX_MB = 50
+/** Máy chủ nhận tối đa 20 tệp mỗi lần ghi vào danh sách: tải nhiều hơn thì tự chia đợt */
+const BATCH = 20
 
 /** waiting: chờ bấm tải; uploading: đang gửi; sent: đã gửi, chờ ghi vào danh sách; done: xong; failed: hỏng, bấm thử lại. */
 type State = "waiting" | "uploading" | "sent" | "done" | "failed"
@@ -107,10 +110,13 @@ function Cloud() {
 
 interface Props {
   categories: string[]
+  folder: FolderChoice
   onUploaded: (docs: DocumentItem[]) => void
+  /** Gọi khi đã đi hết các tệp, để tải lại danh sách */
+  onFinished: () => void
 }
 
-export function UploadPanel({ categories, onUploaded }: Props) {
+export function UploadPanel({ categories, folder, onUploaded, onFinished }: Props) {
   const [items, setItems] = useState<Item[]>([])
   const [category, setCategory] = useState("")
   const [dragging, setDragging] = useState(false)
@@ -183,7 +189,25 @@ export function UploadPanel({ categories, onUploaded }: Props) {
     }
 
     // Gửi lần lượt; một tệp hỏng không làm dừng các tệp còn lại
-    const sent: { id: number; ref: UploadedRef }[] = []
+    let sent: { id: number; ref: UploadedRef }[] = []
+    const gone = new Set<number>()
+    const register = async () => {
+      const part = sent
+      sent = []
+      if (!part.length) return
+      const all = (change: Partial<Item>) => part.forEach((s) => patch(s.id, change))
+      try {
+        const docs = await api<DocumentItem[]>("/api/admin/documents", {
+          method: "POST",
+          json: { files: part.map((s) => s.ref), category: category.trim() || null, folder_id: folder.value },
+        })
+        all({ state: "done" })
+        part.forEach((s) => gone.add(s.id))
+        onUploaded(docs)
+      } catch (e) {
+        all({ state: "failed", error: text(e) })
+      }
+    }
     for (const it of batch) {
       try {
         patch(it.id, { state: "uploading" })
@@ -193,24 +217,15 @@ export function UploadPanel({ categories, onUploaded }: Props) {
       } catch (e) {
         patch(it.id, { state: "failed", error: text(e) })
       }
+      if (sent.length === BATCH) await register()
     }
-    if (sent.length) {
-      const all = (change: Partial<Item>) => sent.forEach((s) => patch(s.id, change))
-      try {
-        const docs = await api<DocumentItem[]>("/api/admin/documents", {
-          method: "POST",
-          json: { files: sent.map((s) => s.ref), category: category.trim() || null },
-        })
-        all({ state: "done" })
-        toast.success(`Đã tải lên ${docs.length} tài liệu. Hệ thống đang xử lý, vui lòng giữ trang mở.`)
-        onUploaded(docs)
-        const gone = new Set(sent.map((s) => s.id))
-        setTimeout(() => setItems((list) => list.filter((it) => !gone.has(it.id))), 2600)
-      } catch (e) {
-        all({ state: "failed", error: text(e) })
-      }
+    await register()
+    if (gone.size) {
+      toast.success(`Đã tải lên ${gone.size} tài liệu. Hệ thống đang xử lý, vui lòng giữ trang mở.`)
+      setTimeout(() => setItems((list) => list.filter((it) => !gone.has(it.id))), 2600)
     }
     setBusy(false)
+    onFinished()
   }
 
   const open = items.filter((it) => it.state !== "done")
@@ -370,6 +385,8 @@ export function UploadPanel({ categories, onUploaded }: Props) {
           <Plus aria-hidden="true" /> Thêm tệp
         </Button>
       )}
+
+      <FolderSelect id="folder" choice={folder} disabled={busy} />
 
       <div className="grid gap-1.5">
         <Label htmlFor="category">Danh mục (không bắt buộc)</Label>
