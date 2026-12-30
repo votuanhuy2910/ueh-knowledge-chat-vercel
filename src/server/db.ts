@@ -96,6 +96,10 @@ CREATE TABLE IF NOT EXISTS documents (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS documents_status_idx ON documents(status);
+-- Tài liệu thêm từ link: địa chỉ trang và mã băm nội dung để biết trang có thay đổi hay không; NULL là tệp tải lên
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS source_url TEXT;
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS source_hash TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS documents_source_url_idx ON documents(source_url);
 
 CREATE TABLE IF NOT EXISTS chunks (
   id SERIAL PRIMARY KEY,

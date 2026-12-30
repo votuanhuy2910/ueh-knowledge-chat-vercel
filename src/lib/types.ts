@@ -25,6 +25,8 @@ export interface DocumentItem {
   error: string | null
   page_count: number | null
   chunk_count: number
+  /** Địa chỉ trang web nếu thêm từ link; null nếu là tệp tải lên */
+  source_url: string | null
   created_at: string
   updated_at: string
 }

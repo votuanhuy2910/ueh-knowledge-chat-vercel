@@ -57,6 +57,11 @@ export const env = {
   // Tệp
   blobToken: process.env.BLOB_READ_WRITE_TOKEN || "",
   maxUploadMb: num("MAX_UPLOAD_MB", 50),
+  // "Thêm từ link" chỉ nhận các tên miền này và tên miền con của chúng, cách nhau bằng dấu phẩy
+  linkDomains: (process.env.LINK_DOMAINS || "ueh.edu.vn")
+    .split(",")
+    .map((d) => d.trim().toLowerCase())
+    .filter(Boolean),
 }
 
 export const ALLOWED_EXTENSIONS = [".pdf", ".docx", ".pptx", ".txt", ".md"] as const

@@ -25,5 +25,6 @@ export const GET = route(async (req) => {
     storage,
     database: env.databaseUrl ? "postgres" : "local",
     max_upload_mb: env.maxUploadMb,
+    link_domains: env.linkDomains,
   })
 })

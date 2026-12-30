@@ -1,9 +1,10 @@
 "use client"
 
-import { Download, Eye, FileText, Loader2, MoreHorizontal, Pencil, RefreshCw, Search, Trash2 } from "lucide-react"
+import { Download, ExternalLink, Eye, FileText, Loader2, MoreHorizontal, Pencil, RefreshCw, RotateCw, Search, Trash2 } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 
+import { LinkPanel } from "@/components/admin/link-panel"
 import { PageHeader } from "@/components/admin/page-header"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { UploadPanel } from "@/components/admin/upload-panel"
@@ -26,7 +27,7 @@ import { Label } from "@/components/ui/label"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { api, downloadDocument } from "@/lib/api"
 import { formatBytes, formatDateTime, formatNumber, pageLabel } from "@/lib/format"
 import type { ChunkItem, DocStatus, DocumentItem } from "@/lib/types"
@@ -44,12 +45,16 @@ export default function DocumentsPage() {
   const [viewing, setViewing] = useState<DocumentItem | null>(null)
   const [chunks, setChunks] = useState<ChunkItem[] | null>(null)
 
+  /** Trả về true khi danh sách vừa tải vẫn còn tài liệu đang xử lý */
   const load = useCallback(async () => {
     try {
-      setDocs(await api<DocumentItem[]>("/api/admin/documents"))
+      const list = await api<DocumentItem[]>("/api/admin/documents")
+      setDocs(list)
+      return list.some((d) => d.status === "processing")
     } catch (e) {
       toast.error((e as Error).message)
       setDocs((d) => d ?? [])
+      return false
     }
   }, [])
 
@@ -77,8 +82,10 @@ export default function DocumentsPage() {
             method: "POST",
           })
           if (stopped) return
-          await load()
-          if (!res.pending) {
+          // Tài liệu có thể vừa được thêm sau khi máy chủ đếm: xem lại danh sách trước khi dừng
+          const more = await load()
+          if (stopped) return
+          if (!res.pending && !more) {
             setWaitNote(null)
             return
           }
@@ -120,7 +127,7 @@ export default function DocumentsPage() {
     return (docs ?? []).filter(
       (d) =>
         (filter === "all" || d.status === filter) &&
-        (!q || [d.title, d.filename, d.category ?? ""].some((s) => s.toLowerCase().includes(q))),
+        (!q || [d.title, d.filename, d.category ?? "", d.source_url ?? ""].some((s) => s.toLowerCase().includes(q))),
     )
   }, [docs, query, filter])
 
@@ -131,6 +138,21 @@ export default function DocumentsPage() {
       toast.info(`Đang xử lý lại “${d.title}”.`)
     } catch (e) {
       toast.error((e as Error).message)
+    }
+  }
+
+  const [refreshing, setRefreshing] = useState<number | null>(null)
+  async function refreshLink(d: DocumentItem) {
+    setRefreshing(d.id)
+    try {
+      const res = await api<{ changed: boolean; document: DocumentItem }>(`/api/admin/documents/${d.id}/refresh`, { method: "POST" })
+      setDocs((ds) => ds?.map((x) => (x.id === d.id ? res.document : x)) ?? null)
+      if (res.changed) toast.success(`Đã lấy nội dung mới của “${d.title}”, đang xử lý.`)
+      else toast.info(`“${d.title}” không có gì thay đổi.`)
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setRefreshing(null)
     }
   }
 
@@ -174,14 +196,27 @@ export default function DocumentsPage() {
     }
   }
 
+  const addDocs = (added: DocumentItem[]) =>
+    setDocs((ds) => [...added, ...(ds ?? []).filter((d) => !added.some((a) => a.id === d.id))])
+
   return (
     <>
       <PageHeader title="Tài liệu" description="Tài liệu ở trạng thái “Sẵn sàng” sẽ được dùng để trả lời câu hỏi." />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
-        <div>
-          <UploadPanel categories={categories} onUploaded={(newDocs) => setDocs((ds) => [...newDocs, ...(ds ?? [])])} />
-        </div>
+        {/* keepMounted: đổi tab không làm mất tệp/link đang tải dở */}
+        <Tabs defaultValue="file" className="gap-3">
+          <TabsList className="h-11 w-full">
+            <TabsTrigger value="file">Tải tệp lên</TabsTrigger>
+            <TabsTrigger value="link">Thêm từ link</TabsTrigger>
+          </TabsList>
+          <TabsContent value="file" keepMounted>
+            <UploadPanel categories={categories} onUploaded={addDocs} />
+          </TabsContent>
+          <TabsContent value="link" keepMounted>
+            <LinkPanel categories={categories} onAdded={addDocs} onFinished={load} />
+          </TabsContent>
+        </Tabs>
 
         <Card className="min-w-0 gap-0 py-0">
           <div className="flex flex-wrap items-center gap-3 border-b p-4">
@@ -259,14 +294,20 @@ export default function DocumentsPage() {
                       <p className="truncate font-medium" title={d.title}>
                         {d.title}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground" title={d.filename}>
+                      <p className="truncate text-xs text-muted-foreground" title={d.source_url ?? d.filename}>
                         {d.category ? <span className="text-secondary-foreground">{d.category} · </span> : null}
-                        {d.filename} · {formatBytes(d.size_bytes)}
+                        {d.source_url ? `Link: ${d.source_url.replace(/^https?:\/\//, "")}` : `${d.filename} · ${formatBytes(d.size_bytes)}`}
                       </p>
                       {d.status === "failed" && d.error && <p className="mt-1 text-xs break-words text-destructive">{d.error}</p>}
                     </TableCell>
                     <TableCell>
-                      <StatusBadge status={d.status} />
+                      {refreshing === d.id ? (
+                        <span role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden="true" /> Đang tải link
+                        </span>
+                      ) : (
+                        <StatusBadge status={d.status} />
+                      )}
                     </TableCell>
                     <TableCell className="hidden text-right text-sm text-muted-foreground tabular-nums md:table-cell">
                       {d.status === "ready" ? (
@@ -299,6 +340,19 @@ export default function DocumentsPage() {
                           >
                             <Pencil aria-hidden="true" /> Sửa thông tin
                           </DropdownMenuItem>
+                          {d.source_url && (
+                            <>
+                              <DropdownMenuItem
+                                disabled={d.status === "processing" || refreshing !== null}
+                                onClick={() => refreshLink(d)}
+                              >
+                                <RotateCw aria-hidden="true" /> Cập nhật từ link
+                              </DropdownMenuItem>
+                              <DropdownMenuItem render={<a href={d.source_url} target="_blank" rel="noopener noreferrer" />}>
+                                <ExternalLink aria-hidden="true" /> Mở trang gốc
+                              </DropdownMenuItem>
+                            </>
+                          )}
                           <DropdownMenuItem disabled={d.status === "processing"} onClick={() => reprocess(d)}>
                             <RefreshCw aria-hidden="true" /> Xử lý lại
                           </DropdownMenuItem>

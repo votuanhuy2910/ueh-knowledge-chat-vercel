@@ -3,7 +3,7 @@
  * - Có BLOB_READ_WRITE_TOKEN (Vercel Blob): tệp ở chế độ private, chỉ máy chủ đọc được.
  * - Chạy trên máy: thư mục .data/uploads.
  */
-import { del, get } from "@vercel/blob"
+import { del, get, put } from "@vercel/blob"
 
 import { env } from "./env"
 
@@ -51,6 +51,13 @@ export async function saveLocal(key: string, data: Uint8Array): Promise<string> 
   await fs.mkdir(path.dirname(full), { recursive: true })
   await fs.writeFile(full, data)
   return unique
+}
+
+/** Lưu tệp do máy chủ tạo ra (nội dung lấy từ link). Trả về đường dẫn lưu trữ. */
+export async function saveFile(filename: string, data: Uint8Array): Promise<string> {
+  const key = storageKeyFor(filename)
+  if (storageMode() === "local") return saveLocal(key, data)
+  return (await put(key, Buffer.from(data), { access: "private", addRandomSuffix: true })).pathname
 }
 
 export async function readFile(key: string): Promise<Uint8Array> {

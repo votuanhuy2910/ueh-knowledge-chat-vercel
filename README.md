@@ -91,6 +91,7 @@ Bảng dữ liệu và tài khoản quản trị được **tạo tự động �
 - Mở `https://<ten-du-an>.vercel.app/api/health`, phải thấy `{"status":"ok"}`.
 - Đăng nhập bằng `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Trang **Tổng quan** sẽ báo nếu còn thiếu khóa hoặc chưa kết nối Blob.
 - Vào **Tài liệu** và tải tài liệu lên. **Giữ trang mở cho tới khi các tài liệu chuyển sang "Sẵn sàng".** Trên Vercel không có tiến trình chạy nền, nên trang này điều khiển việc xử lý. Nếu lỡ đóng trang, lần mở sau hệ thống làm tiếp phần còn lại.
+- Tab **Thêm từ link** ở trang Tài liệu nhận link trang web hoặc link tệp PDF/Word/PowerPoint, mỗi dòng một link. Mặc định chỉ nhận `ueh.edu.vn` và các tên miền con; muốn thêm tên miền khác thì đặt biến `LINK_DOMAINS` (ví dụ `ueh.edu.vn,moet.gov.vn`). Trang web thay đổi thì mở menu **⋯** của tài liệu, chọn **Cập nhật từ link**; nội dung không đổi thì không tốn lượt Gemini.
 - Đổi mật khẩu quản trị trong menu tài khoản, rồi tạo tài khoản cho người dùng ở trang **Người dùng**. Tạo thêm quản trị viên thì mở Chat từ Hub bằng Chủ Hub.
 
 Từ đó về sau, mỗi lần `git push` lên nhánh `main`, Vercel tự deploy lại.
@@ -123,6 +124,8 @@ src/
     auth.ts, http.ts             Đăng nhập JWT, phân quyền, lỗi tiếng Việt
     storage.ts                   Vercel Blob (private) hoặc thư mục .data/uploads
     rag/parser.ts                Đọc PDF/Word/PowerPoint/TXT/MD, nhận tiêu đề "Chương/Điều/1."
+    weblink.ts                   "Thêm từ link": tải trang, chặn tên miền lạ và địa chỉ mạng nội bộ
+    rag/webpage.ts               Lấy nội dung chính của trang web, chuyển sang Markdown
     rag/chunker.ts               Chia đoạn, giữ mục và số trang
     rag/embed.ts                 Gemini embedding
     rag/retriever.ts             Tìm lai vector + từ khóa, gộp RRF
@@ -156,4 +159,5 @@ Ngoài ra không cần thêm biến môi trường. Có thể đổi `HUB_URL` (
 | Tài liệu đứng ở "Đang xử lý" | Mở trang **Tài liệu** và giữ mở; nếu có thông báo chờ thì đó là giới hạn tốc độ của Gemini |
 | Tài liệu báo lỗi "Không trích xuất được chữ" | Tệp là bản scan: dùng bản PDF có chữ, hoặc tệp Word gốc |
 | Tài liệu báo lỗi "Gemini trả lỗi 403" | Đọc phần "Chi tiết từ Google" trong thông báo. Nếu là *has been suspended*: tạo khóa mới trong **dự án mới** tại aistudio.google.com/apikey, thay `GEMINI_API_KEY`, rồi bấm **Xử lý lại** |
+| Thêm link báo "gần như không có chữ" | Trang cần đăng nhập, chỉ có hình ảnh, hoặc nội dung chỉ hiện trong trình duyệt: lưu trang thành PDF rồi tải tệp lên |
 | Trả lời lạc đề hoặc hay báo "không tìm thấy" | Chỉnh `MIN_VECTOR_SIM` (mặc định 0.72): tăng lên nếu hay lạc đề, giảm xuống nếu hay báo không tìm thấy |
