@@ -327,7 +327,7 @@ export function UploadPanel({ categories, folder, onUploaded, onFinished }: Prop
       />
 
       {items.length > 0 && (
-        <ul className="-mr-2 grid max-h-[19rem] grid-cols-[minmax(0,1fr)] gap-2 overflow-y-auto pr-2 [scrollbar-width:thin]" aria-label="Tệp đã chọn">
+        <ul className="-mr-2 grid max-h-[19rem] auto-rows-max grid-cols-[minmax(0,1fr)] gap-2 overflow-y-auto pr-2 [scrollbar-width:thin]" aria-label="Tệp đã chọn">
           {items.map((it) => {
             const pct = Math.min(100, Math.round((it.loaded / it.file.size) * 100))
             const size = formatBytes(it.file.size)

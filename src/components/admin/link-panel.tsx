@@ -129,7 +129,7 @@ export function LinkPanel({ categories, folder, onAdded, onFinished }: Props) {
       </Button>
 
       {items.length > 0 && (
-        <ul className="-mr-2 grid max-h-80 grid-cols-[minmax(0,1fr)] gap-2 overflow-y-auto pr-2 [scrollbar-width:thin]" aria-label="Kết quả thêm link">
+        <ul className="-mr-2 grid max-h-80 auto-rows-max grid-cols-[minmax(0,1fr)] gap-2 overflow-y-auto pr-2 [scrollbar-width:thin]" aria-label="Kết quả thêm link">
           {items.map((it) => (
             <li
               key={it.url}
