@@ -6,11 +6,12 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { BrandName } from "@/components/brand"
+import { ChatSkeleton, MessagesSkeleton } from "@/components/chat/chat-skeleton"
 import { Composer, type ComposerHandle } from "@/components/chat/composer"
 import { ConversationList } from "@/components/chat/conversation-list"
 import { FindBar, type FindBarHandle } from "@/components/chat/find-bar"
 import { MessageItem } from "@/components/chat/message-item"
-import { FullScreenLoader, RequireAuth } from "@/components/require-auth"
+import { RequireAuth } from "@/components/require-auth"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -83,7 +84,7 @@ function ChatApp() {
 
   const [conversations, setConversations] = useState<Conversation[] | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [loadingMessages, setLoadingMessages] = useState(false)
+  const [loadingMessages, setLoadingMessages] = useState(activeId !== null)
   const [busy, setBusy] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
   const [renaming, setRenaming] = useState<Conversation | null>(null)
@@ -292,7 +293,9 @@ function ChatApp() {
           <Button variant="ghost" size="icon" className="size-10 md:hidden" onClick={() => setMobileNav(true)} aria-label="Mở menu">
             <Menu aria-hidden="true" />
           </Button>
-          <h1 className="min-w-0 flex-1 truncate font-heading text-[15px] font-semibold">{activeTitle ?? "Cuộc trò chuyện mới"}</h1>
+          <h1 className="min-w-0 flex-1 truncate font-heading text-[15px] font-semibold">
+            {activeId !== null && conversations === null ? <Skeleton className="h-5 w-52" /> : (activeTitle ?? "Cuộc trò chuyện mới")}
+          </h1>
           <Button
             variant="ghost"
             size="icon"
@@ -324,10 +327,7 @@ function ChatApp() {
           {/* Đang tìm: chừa chỗ phía trên để ô tìm kiếm không che tin nhắn đầu tiên */}
           <div className={cn("mx-auto w-full max-w-[60rem] px-4 py-6 md:px-6", finding && "pt-32")}>
             {loadingMessages ? (
-              <div className="space-y-6" aria-busy="true" aria-label="Đang tải tin nhắn">
-                <Skeleton className="ml-auto h-10 w-1/2 rounded-2xl" />
-                <Skeleton className="h-28 w-full rounded-xl" />
-              </div>
+              <MessagesSkeleton />
             ) : messages.length === 0 ? (
               <div className="flex min-h-[55dvh] flex-col justify-center">
                 {user && <p className="mb-1 text-sm font-medium text-primary">Xin chào, {user.full_name}</p>}
@@ -439,8 +439,8 @@ function ChatApp() {
 
 export default function ChatPage() {
   return (
-    <RequireAuth>
-      <Suspense fallback={<FullScreenLoader />}>
+    <RequireAuth fallback={<ChatSkeleton />}>
+      <Suspense fallback={<ChatSkeleton />}>
         <ChatApp />
       </Suspense>
     </RequireAuth>

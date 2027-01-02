@@ -6,6 +6,7 @@ import { useState } from "react"
 
 import { ChangePasswordDialog } from "@/components/change-password-dialog"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,11 +19,23 @@ import {
 import { useAuth } from "@/lib/auth"
 import { initials, roleLabel } from "@/lib/format"
 
+export function UserMenuSkeleton() {
+  return (
+    <div className="flex min-h-[52px] items-center gap-3 px-2 py-2" aria-hidden="true">
+      <Skeleton className="size-8 shrink-0 rounded-full" />
+      <div className="flex-1 space-y-1.5">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-3 w-20" />
+      </div>
+    </div>
+  )
+}
+
 export function UserMenu({ context }: { context: "chat" | "admin" }) {
   const { user, logout } = useAuth()
   const router = useRouter()
   const [pwOpen, setPwOpen] = useState(false)
-  if (!user) return null
+  if (!user) return <UserMenuSkeleton />
 
   return (
     <>

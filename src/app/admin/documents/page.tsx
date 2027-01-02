@@ -10,6 +10,7 @@ import { DeleteFolderDialog, FolderNameDialog, MoveDialog } from "@/components/a
 import type { FolderChoice } from "@/components/admin/folder-select"
 import { LinkPanel } from "@/components/admin/link-panel"
 import { PageHeader } from "@/components/admin/page-header"
+import { ChunksSkeleton, PAGE_HEADERS, TableSkeleton } from "@/components/admin/page-skeletons"
 import { UploadPanel } from "@/components/admin/upload-panel"
 import {
   AlertDialog,
@@ -27,7 +28,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { api, downloadDocument } from "@/lib/api"
 import { formatNumber, pageLabel, resetTime } from "@/lib/format"
@@ -293,7 +293,7 @@ export default function DocumentsPage() {
 
   return (
     <>
-      <PageHeader title="Tài liệu" description="Tài liệu ở trạng thái “Sẵn sàng” sẽ được dùng để trả lời câu hỏi." />
+      <PageHeader {...PAGE_HEADERS.documents} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
         {/* keepMounted: đổi tab không làm mất tệp/link đang tải dở */}
@@ -396,11 +396,7 @@ export default function DocumentsPage() {
             )}
 
             {docs === null ? (
-              <div className="space-y-3 p-4" aria-busy="true" aria-label="Đang tải danh sách tài liệu">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
-                ))}
-              </div>
+              <TableSkeleton label="Đang tải danh sách tài liệu" checkbox />
             ) : view.list.length + view.rows.length === 0 ? (
               <div className="flex flex-col items-center px-6 py-16 text-center">
                 <span className="grid size-12 place-items-center rounded-full bg-muted">
@@ -548,9 +544,7 @@ export default function DocumentsPage() {
           </SheetHeader>
           <div className="flex-1 overflow-y-auto p-4">
             {chunks === null ? (
-              <div className="flex justify-center py-10">
-                <Loader2 className="size-5 animate-spin text-primary" aria-label="Đang tải" />
-              </div>
+              <ChunksSkeleton />
             ) : (
               <ol className="space-y-3">
                 {chunks.map((c) => (

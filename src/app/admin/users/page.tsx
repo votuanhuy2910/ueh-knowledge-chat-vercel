@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/admin/page-header"
+import { PAGE_HEADERS, TableSkeleton } from "@/components/admin/page-skeletons"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,7 +22,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { api } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
@@ -280,8 +280,7 @@ export default function UsersPage() {
   return (
     <>
       <PageHeader
-        title="Người dùng"
-        description="Cấp tài khoản và phân quyền truy cập hệ thống."
+        {...PAGE_HEADERS.users}
         actions={
           <Button className="h-10 px-4" onClick={() => setForm({ kind: "create" })}>
             <UserPlus aria-hidden="true" /> Thêm người dùng
@@ -301,11 +300,7 @@ export default function UsersPage() {
         </div>
 
         {users === null ? (
-          <div className="space-y-3 p-4" aria-busy="true">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-12 w-full" />
-            ))}
-          </div>
+          <TableSkeleton label="Đang tải danh sách người dùng" />
         ) : visible.length === 0 ? (
           <div className="flex flex-col items-center px-6 py-16 text-center">
             <Users className="size-6 text-muted-foreground" aria-hidden="true" />

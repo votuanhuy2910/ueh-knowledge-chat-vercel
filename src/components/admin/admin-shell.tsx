@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
 
+import { AdminPageSkeleton } from "@/components/admin/page-skeletons"
 import { BrandName } from "@/components/brand"
 import { RequireAuth } from "@/components/require-auth"
 import { Button } from "@/components/ui/button"
@@ -62,28 +63,32 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
+  const pathname = usePathname()
+  // Khung trang và menu hiện ngay; chỉ phần nội dung chờ kiểm tra đăng nhập
   return (
-    <RequireAuth role="admin">
-      <div className="flex min-h-dvh">
-        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r bg-sidebar lg:block">
-          <Nav />
-        </aside>
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent side="left" className="w-[85%] max-w-xs p-0" showCloseButton={false}>
-            <SheetTitle className="sr-only">Menu quản trị</SheetTitle>
-            <Nav onNavigate={() => setOpen(false)} />
-          </SheetContent>
-        </Sheet>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-card/90 px-3 backdrop-blur lg:hidden">
-            <Button variant="ghost" size="icon" className="size-10" onClick={() => setOpen(true)} aria-label="Mở menu">
-              <Menu aria-hidden="true" />
-            </Button>
-            <BrandName />
-          </header>
-          <main className="mx-auto w-full max-w-[100rem] flex-1 px-4 py-6 md:px-8 md:py-8 2xl:px-12 2xl:py-10">{children}</main>
-        </div>
+    <div className="flex min-h-dvh">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r bg-sidebar lg:block">
+        <Nav />
+      </aside>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="left" className="w-[85%] max-w-xs p-0" showCloseButton={false}>
+          <SheetTitle className="sr-only">Menu quản trị</SheetTitle>
+          <Nav onNavigate={() => setOpen(false)} />
+        </SheetContent>
+      </Sheet>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-card/90 px-3 backdrop-blur lg:hidden">
+          <Button variant="ghost" size="icon" className="size-10" onClick={() => setOpen(true)} aria-label="Mở menu">
+            <Menu aria-hidden="true" />
+          </Button>
+          <BrandName />
+        </header>
+        <main className="mx-auto w-full max-w-[100rem] flex-1 px-4 py-6 md:px-8 md:py-8 2xl:px-12 2xl:py-10">
+          <RequireAuth role="admin" fallback={<AdminPageSkeleton pathname={pathname} />}>
+            {children}
+          </RequireAuth>
+        </main>
       </div>
-    </RequireAuth>
+    </div>
   )
 }

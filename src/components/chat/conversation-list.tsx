@@ -2,6 +2,7 @@
 
 import { MessageSquare, MoreHorizontal, Pencil, Trash2 } from "lucide-react"
 
+import { ConversationListSkeleton } from "@/components/chat/chat-skeleton"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -9,7 +10,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Skeleton } from "@/components/ui/skeleton"
 import { relativeTime } from "@/lib/format"
 import type { Conversation } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -23,15 +23,7 @@ interface Props {
 }
 
 export function ConversationList({ items, activeId, onSelect, onRename, onDelete }: Props) {
-  if (items === null) {
-    return (
-      <div className="space-y-2 px-1" aria-busy="true" aria-label="Đang tải lịch sử">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={i} className="h-11 w-full rounded-lg" />
-        ))}
-      </div>
-    )
-  }
+  if (items === null) return <ConversationListSkeleton />
   if (!items.length) {
     return (
       <div className="px-3 py-8 text-center text-sm text-muted-foreground">

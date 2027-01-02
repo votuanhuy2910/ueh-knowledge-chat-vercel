@@ -3,10 +3,10 @@
 import { RefreshCw } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 
+import { QuotaRowsSkeleton } from "@/components/admin/page-skeletons"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import { Skeleton } from "@/components/ui/skeleton"
 import { api } from "@/lib/api"
 import { formatNumber, relativeTime, resetTime } from "@/lib/format"
 import type { AiUsage, EmbeddingQuota, ModelQuota } from "@/lib/types"
@@ -167,7 +167,7 @@ export function TokenQuota() {
             {usage.embedding && <EmbeddingRow quota={usage.embedding} />}
           </ul>
         ) : (
-          !error && <Skeleton className="h-28 rounded-lg" />
+          !error && <QuotaRowsSkeleton />
         )}
         <p className="mt-6 border-t pt-4 text-xs text-muted-foreground">
           Chỉ tính lượng dùng từ hệ thống này. Nếu tài khoản Groq hoặc Gemini còn dùng ở nơi khác, số thực tế sẽ thấp hơn. Xem tại{" "}
